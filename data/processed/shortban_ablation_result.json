@@ -1,0 +1,102 @@
+{
+  "ablation_target": [
+    "mac_short_ban"
+  ],
+  "baseline_07n": {
+    "test_auc": 0.6322,
+    "test_mcc": 0.3365,
+    "selected_features": [
+      "mac_short_ban",
+      "graph_direct_vol_mean",
+      "anchor_vol",
+      "mac_usd_krw",
+      "mac_vix",
+      "mac_cloud_big4_ret",
+      "mac_spi",
+      "graph_direct_sdi_mean"
+    ]
+  },
+  "ablation_07o": {
+    "test_auc": 0.5969,
+    "test_mcc": 0.2376,
+    "test_f1": 0.6944,
+    "val_auc": 0.7037,
+    "best_C": 0.016237767391887217,
+    "best_penalty": "l2",
+    "selected_features": [
+      "graph_direct_vol_mean",
+      "anchor_vol",
+      "mac_usd_krw",
+      "mac_vix",
+      "mac_cloud_big4_ret",
+      "mac_spi",
+      "graph_direct_sdi_mean",
+      "anchor_vol_std"
+    ],
+    "feature_corr": {
+      "graph_direct_vol_mean": 0.1981,
+      "anchor_vol": 0.1806,
+      "mac_usd_krw": 0.1395,
+      "mac_vix": 0.136,
+      "mac_cloud_big4_ret": 0.1223,
+      "mac_spi": 0.1128,
+      "graph_direct_sdi_mean": 0.1103,
+      "anchor_vol_std": 0.0928
+    }
+  },
+  "delta": {
+    "auc": -0.0353,
+    "mcc": -0.0989
+  },
+  "verdict_1": "Case A",
+  "verdict_1_msg": "AUC >= 0.57 유지 → 공급망 신호가 실질 기여자. short_ban은 보조 피처.",
+  "c_sensitivity": {
+    "rows": [
+      {
+        "C": 10.0,
+        "penalty": "l2",
+        "val_auc": 0.6914,
+        "test_auc": 0.6251,
+        "test_mcc": 0.2376
+      },
+      {
+        "C": 37.926901907,
+        "penalty": "l2",
+        "val_auc": 0.6914,
+        "test_auc": 0.6263,
+        "test_mcc": 0.2098
+      },
+      {
+        "C": 100.0,
+        "penalty": "l2",
+        "val_auc": 0.6914,
+        "test_auc": 0.6263,
+        "test_mcc": 0.2098
+      }
+    ],
+    "auc_range": 0.0012,
+    "stable": true
+  },
+  "verdict_2": "Case X (안정)",
+  "experiment_2_period_split": {
+    "ban_start": "2023-11-06",
+    "ban_end": "2024-06-30",
+    "train": {
+      "n_ban": 52,
+      "n_normal": 30,
+      "pos_rate_ban": 0.3077,
+      "pos_rate_normal": 0.0667,
+      "auc_ban": null,
+      "auc_normal": null
+    },
+    "test": {
+      "n_ban": 0,
+      "n_normal": 60,
+      "pos_rate_ban": null,
+      "pos_rate_normal": 0.6167,
+      "auc_ban": null,
+      "auc_normal": 0.5969
+    },
+    "note": "Train 기간 중 금지 구간 비중: 약 67%(8/12개월). Test(2025-01-01~)는 금지 해제 후이므로 ban_mask=전부False."
+  }
+}
