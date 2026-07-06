@@ -1,0 +1,103 @@
+{
+  "model": "LogisticRegression_PostHBM_Stable",
+  "vs_07k": "개선판: 피처 8D, class_weight=None, Platt Scaling, C안정, 고정임계값",
+  "train_start": "2023-07-01",
+  "train_end": "2024-07-01",
+  "val_end": "2025-01-01",
+  "best_params": {
+    "penalty": "l1",
+    "C": 37.92690190732246,
+    "solver": "liblinear"
+  },
+  "best_C": 37.92690190732246,
+  "best_penalty": "l1",
+  "coef_l1_norm": 4.367051,
+  "class_weight": "None",
+  "calibration": "Platt (sigmoid, Val prefit)",
+  "threshold": 0.5,
+  "n_train": 82,
+  "n_val": 18,
+  "n_test": 60,
+  "n_feat_input": 21,
+  "n_feat_selected": 8,
+  "train_feat_ratio": 10.25,
+  "selected_features": [
+    "mac_short_ban",
+    "graph_direct_vol_mean",
+    "anchor_vol",
+    "mac_usd_krw",
+    "mac_vix",
+    "mac_cloud_big4_ret",
+    "mac_spi",
+    "graph_direct_sdi_mean"
+  ],
+  "feature_corr": {
+    "mac_short_ban": 0.3051,
+    "graph_direct_vol_mean": 0.1981,
+    "anchor_vol": 0.1806,
+    "mac_usd_krw": 0.1395,
+    "mac_vix": 0.136,
+    "mac_cloud_big4_ret": 0.1223,
+    "mac_spi": 0.1128,
+    "graph_direct_sdi_mean": 0.1103
+  },
+  "val_auc_raw": 0.358,
+  "val_auc_calibrated": 0.642,
+  "val_auc": 0.642,
+  "val_mcc": 0.2236,
+  "val_f1": 0.6316,
+  "test_auc": 0.6322,
+  "test_mcc": 0.3365,
+  "test_f1": 0.7805,
+  "milestone_1_pass": true,
+  "milestone_2_pass": true,
+  "inversion_applied": false,
+  "feature_importance": {
+    "mac_short_ban": {
+      "abs_coef": 1.26255,
+      "coef": 1.26255
+    },
+    "mac_cloud_big4_ret": {
+      "abs_coef": 0.875485,
+      "coef": -0.875485
+    },
+    "anchor_vol": {
+      "abs_coef": 0.562518,
+      "coef": 0.562518
+    },
+    "graph_direct_vol_mean": {
+      "abs_coef": 0.531349,
+      "coef": 0.531349
+    },
+    "mac_spi": {
+      "abs_coef": 0.437693,
+      "coef": 0.437693
+    },
+    "mac_vix": {
+      "abs_coef": 0.393176,
+      "coef": 0.393176
+    },
+    "graph_direct_sdi_mean": {
+      "abs_coef": 0.233562,
+      "coef": 0.233562
+    },
+    "mac_usd_krw": {
+      "abs_coef": 0.070718,
+      "coef": -0.070718
+    }
+  },
+  "comparison_07k": {
+    "07k_test_auc": 0.6228,
+    "07k_test_mcc": 0.195,
+    "07k_top_n_feat": 15,
+    "07k_best_C": 0.0001,
+    "07k_inversion": true,
+    "07k_class_weight": "balanced",
+    "07n_test_auc": 0.6322,
+    "07n_test_mcc": 0.3365,
+    "07n_top_n_feat": 8,
+    "07n_best_C": 37.92690190732246,
+    "07n_inversion": false,
+    "07n_class_weight": "None"
+  }
+}

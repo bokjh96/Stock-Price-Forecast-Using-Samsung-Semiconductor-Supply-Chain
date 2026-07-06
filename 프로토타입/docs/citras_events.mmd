@@ -1,0 +1,74 @@
+%% ============================================================
+%% CITRAS 이벤트 연구 & Spillover 분석 흐름
+%% ============================================================
+
+flowchart LR
+
+    subgraph EVENTS["3대 이벤트 (D-Day)"]
+        E1["🇯🇵 일본 수출규제\n2019-07-04\n불화수소·EUV레지스트 수출 차단"]
+        E2["🇺🇦 우크라이나 전쟁\n2022-02-24\n지정학 리스크 → 공급망 불확실성"]
+        E3["💴 엔캐리 급락\n2024-08-05\n엔화 급등 → 외국인 자금 이탈"]
+    end
+
+    subgraph CAR["CAR 이벤트 연구"]
+        direction TB
+        CAR1["추정 기간\nt-200 ~ t-15\n(약 185거래일)"]
+        CAR2["OLS 시장모형\nRi = α + β·Rm + ε\nβ 추정"]
+        CAR3["이벤트 윈도우\nt-5 ~ t+5\n(11거래일)"]
+        CAR4["비정상수익률 AR\nAR = 실제수익률 - 기대수익률"]
+        CAR5["누적비정상수익률 CAR\nCAR = ΣAR"]
+        CAR1 --> CAR2 --> CAR3 --> CAR4 --> CAR5
+    end
+
+    subgraph VKOSPI["VKOSPI 통제 모형 (보완)"]
+        VK1["변동성 지수 수집\nVKOSPI (한국) or VIX (대리)"]
+        VK2["확장 OLS\nRi = α + β₁·Rm + β₂·ΔVKOSPI + ε"]
+        VK3["순수 이벤트 효과만 추출\n변동성 변화분 제거"]
+        VK1 --> VK2 --> VK3
+    end
+
+    subgraph SPILL["Spillover Matrix (엣지 가중치 원천)"]
+        direction TB
+        S1["로그수익률 행렬\n30기업 × T일"]
+        S2["ADF 정상성 검정\n비정상 시계열 제거"]
+        S3["VAR(p) 적합\nAIC로 최적 시차 p 자동 선택"]
+        S4["GFEVD 계산\nPesaran-Shin 일반화 FEVD\n순서 불변 (Cholesky 불필요)"]
+        S5["30×30 Spillover Matrix\n행i→열j = i가 j에 미치는 충격 기여율(%)"]
+        S6["Total Spillover Index (TSI)\n= (전체합 - 대각합) / 전체합 × 100"]
+        S1 --> S2 --> S3 --> S4 --> S5 --> S6
+    end
+
+    subgraph EDGEFEAT["엣지 피처 생성"]
+        EF1["Min-Max 정규화\nspillover_norm ∈ 0~1"]
+        EF2["tanh 비선형 게이트 (E-08)\ngate = tanh(5·(norm-0.5))·0.5+0.5\n노이즈 억제, 강한 전이 강조"]
+        EF3["최종 엣지 가중치\nedge_weight = spillover_norm × gate"]
+        EF4["방향성 플래그\nforward / reverse / bidirectional"]
+        EF1 --> EF2 --> EF3
+        EF1 --> EF4
+    end
+
+    subgraph ROLLING["Rolling TSI (시계열 검증)"]
+        R1["200일 롤링 윈도우\n매일 VAR(1) + GFEVD 재계산"]
+        R2["TSI 시계열\n이벤트 전후 공분산 구조 변화 추적"]
+        R3["이벤트 반응 확인\nTSI 상승 = 공급망 동조화 강화\n= 시스템 리스크 상승 신호"]
+        R1 --> R2 --> R3
+    end
+
+    %% 연결
+    EVENTS --> CAR
+    EVENTS --> VKOSPI
+    EVENTS --> SPILL
+    CAR --> |"car_results.csv\nGAT 학습 레이블"| MODEL[("GAT 모델\nretrain_real_v4.py")]
+    VKOSPI --> |"검증·비교"| MODEL
+    SPILL --> EDGEFEAT
+    EDGEFEAT --> |"edge_features_final.json\nGAT 엣지 피처"| MODEL
+    SPILL --> ROLLING
+
+    %% 스타일
+    style EVENTS   fill:#fee2e2,stroke:#ef4444
+    style CAR      fill:#fef9c3,stroke:#eab308
+    style VKOSPI   fill:#fef3c7,stroke:#d97706
+    style SPILL    fill:#dbeafe,stroke:#3b82f6
+    style EDGEFEAT fill:#e0e7ff,stroke:#6366f1
+    style ROLLING  fill:#dcfce7,stroke:#22c55e
+    style MODEL    fill:#f3e8ff,stroke:#a855f7

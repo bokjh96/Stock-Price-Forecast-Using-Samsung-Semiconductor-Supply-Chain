@@ -1,0 +1,129 @@
+{
+  "model": "LogisticRegression_PostHBM",
+  "train_start": "2023-07-01",
+  "train_end": "2024-07-01",
+  "val_end": "2025-01-01",
+  "best_params": {
+    "C": "0.0001",
+    "penalty": "l2",
+    "solver": "lbfgs"
+  },
+  "best_C": 0.0001,
+  "best_penalty": "l2",
+  "is_degenerate": false,
+  "ridge_fallback": false,
+  "inversion_applied": true,
+  "best_threshold": 0.4985641925852694,
+  "n_train": 82,
+  "n_val": 18,
+  "n_test": 60,
+  "n_feat_input": 21,
+  "n_feat_selected": 15,
+  "selected_features": [
+    "mac_short_ban",
+    "graph_direct_vol_mean",
+    "anchor_vol",
+    "mac_usd_krw",
+    "mac_vix",
+    "mac_cloud_big4_ret",
+    "mac_spi",
+    "graph_direct_sdi_mean",
+    "anchor_vol_std",
+    "anchor_ret",
+    "mac_aig_nvda",
+    "mac_spread_nvda_disconnect",
+    "graph_direct_ret_wmean",
+    "mac_gsm",
+    "mac_k_hbm_ret"
+  ],
+  "purge_days": 30,
+  "n_splits_cv": 3,
+  "val_auc": 0.6667,
+  "val_mcc": 0.3536,
+  "val_f1": 0.72,
+  "test_auc": 0.6228,
+  "test_mcc": 0.195,
+  "test_f1": 0.764,
+  "milestone_1_pass": true,
+  "milestone_2_pass": true,
+  "feature_importance": {
+    "mac_short_ban": {
+      "abs_coef": 0.001508,
+      "coef": 0.001508
+    },
+    "graph_direct_vol_mean": {
+      "abs_coef": 0.000978,
+      "coef": 0.000978
+    },
+    "anchor_vol": {
+      "abs_coef": 0.000891,
+      "coef": 0.000891
+    },
+    "mac_usd_krw": {
+      "abs_coef": 0.000687,
+      "coef": 0.000687
+    },
+    "mac_vix": {
+      "abs_coef": 0.000671,
+      "coef": 0.000671
+    },
+    "mac_cloud_big4_ret": {
+      "abs_coef": 0.000604,
+      "coef": -0.000604
+    },
+    "mac_spi": {
+      "abs_coef": 0.000559,
+      "coef": 0.000559
+    },
+    "graph_direct_sdi_mean": {
+      "abs_coef": 0.000544,
+      "coef": 0.000544
+    },
+    "anchor_vol_std": {
+      "abs_coef": 0.000458,
+      "coef": 0.000458
+    },
+    "anchor_ret": {
+      "abs_coef": 0.000437,
+      "coef": 0.000437
+    },
+    "mac_aig_nvda": {
+      "abs_coef": 0.000432,
+      "coef": -0.000432
+    },
+    "mac_spread_nvda_disconnect": {
+      "abs_coef": 0.000422,
+      "coef": -0.000422
+    },
+    "graph_direct_ret_wmean": {
+      "abs_coef": 0.000302,
+      "coef": -0.000302
+    },
+    "mac_gsm": {
+      "abs_coef": 0.000265,
+      "coef": -0.000265
+    },
+    "mac_k_hbm_ret": {
+      "abs_coef": 0.000175,
+      "coef": -0.000175
+    }
+  },
+  "ai_feature_ranks": {
+    "mac_cloud_big4_ret": {
+      "rank": 6,
+      "coef": -0.000604
+    },
+    "mac_aig_nvda": {
+      "rank": 11,
+      "coef": -0.000432
+    },
+    "mac_spread_nvda_disconnect": {
+      "rank": 12,
+      "coef": -0.000422
+    },
+    "mac_k_hbm_ret": {
+      "rank": 15,
+      "coef": -0.000175
+    }
+  }
+}

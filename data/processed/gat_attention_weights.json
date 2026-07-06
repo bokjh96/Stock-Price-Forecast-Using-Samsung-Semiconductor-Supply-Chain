@@ -1,0 +1,33 @@
+{
+  "aggregation_method": "event_average",
+  "GAT": {
+    "overall": {
+      "node_12→Samsung": 1.0,
+      "node_6→Samsung": 1.0
+    },
+    "tier2_negative": {
+      "node_12→Samsung": 1.0,
+      "node_6→Samsung": 1.0
+    },
+    "tier2_positive": {
+      "node_12→Samsung": 1.0,
+      "node_6→Samsung": 1.0
+    }
+  },
+  "GAT-NoEdge": {
+    "overall": {
+      "node_12→Samsung": 1.0,
+      "node_6→Samsung": 1.0
+    },
+    "tier2_negative": {
+      "node_12→Samsung": 1.0,
+      "node_6→Samsung": 1.0
+    },
+    "tier2_positive": {
+      "node_12→Samsung": 1.0,
+      "node_6→Samsung": 1.0
+    }
+  },
+  "edge_contribution_delta_f1": -0.0945,
+  "edge_contribution_delta_mcc": -0.1405
+}

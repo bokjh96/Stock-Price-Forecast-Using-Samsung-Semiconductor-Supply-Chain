@@ -1,0 +1,12 @@
+{
+  "K": 1.8,
+  "positive_ratio": 0.49056603773584906,
+  "n_strong": 130,
+  "n_weak": 135,
+  "version": "v2",
+  "label_meaning": "삼성전자 CAR 반응 강도 (1=강반응, 0=약반응)",
+  "event_origin": "Tier 2 협력사 충격 이벤트 (Bottom-up)",
+  "car_target": "삼성전자 (005930)",
+  "car_horizon": "CAR_20",
+  "formula": "|CAR_20| > K × σ_t"
+}

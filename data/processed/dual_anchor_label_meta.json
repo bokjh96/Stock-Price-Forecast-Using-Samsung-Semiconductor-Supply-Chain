@@ -1,0 +1,25 @@
+{
+  "n_total": 530,
+  "n_samsung": 265,
+  "n_hynix": 265,
+  "K_per_anchor": {
+    "samsung": {
+      "K": 3.5,
+      "ratio": 0.5132
+    },
+    "hynix": {
+      "K": 5.0,
+      "ratio": 0.483
+    }
+  },
+  "positive_ratio": 0.4981132075471698,
+  "horizon": 60,
+  "anchors": [
+    "samsung",
+    "hynix"
+  ],
+  "anchor_positive_ratio": {
+    "samsung": 0.5132,
+    "hynix": 0.483
+  }
+}

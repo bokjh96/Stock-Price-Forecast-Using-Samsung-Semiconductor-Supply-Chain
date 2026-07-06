@@ -1,0 +1,25 @@
+[project]
+name = "bts-project"
+version = "0.1.0"
+description = "Bottom-up supply chain impact analysis pipeline"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "pandas",
+    "numpy",
+    "scipy",
+    "statsmodels",
+    "scikit-learn",
+    "finance-datareader",
+    "pykrx",
+    "yfinance",
+    "xgboost",
+    "shap",
+    "torch",
+    "joblib",
+    "tqdm",
+    "matplotlib",
+    "seaborn",
+    "networkx",
+    "openpyxl",
+]

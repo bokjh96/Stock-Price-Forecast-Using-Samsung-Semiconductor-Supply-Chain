@@ -1,0 +1,69 @@
+%% ============================================================
+%% CITRAS v2 — Streamlit 대시보드 구조
+%% ============================================================
+
+flowchart TD
+
+    subgraph ENTRY["진입점"]
+        MAIN["app/main.py\n사이드바 네비게이션\nSQLite 캐시 연결\n세션 상태 관리"]
+    end
+
+    subgraph P1["Page 1 — 이벤트 입력 & 예측"]
+        P1A["입력 폼\n이벤트명 (텍스트)\nD-Day 날짜 (date picker)\n예측 실행 버튼"]
+        P1B{"캐시 확인\npredictions.db"}
+        P1C["GAT 모델 로드\n+ 추론 실행\n(30기업 × 5일 × 5강도)"]
+        P1D["결과 미리보기\n강도 히트맵 축소판\n상위 5개 리스크 기업 카드"]
+        P1A --> P1B
+        P1B -->|"캐시 미스"| P1C
+        P1B -->|"캐시 히트"| P1D
+        P1C --> P1D
+    end
+
+    subgraph P2["Page 2 — 강도 히트맵"]
+        P2A["Plotly Heatmap\n행 = 30개 협력사\n열 = t+1 ~ t+5\n색 = 5단계 강도"]
+        P2B["인터랙션\n셀 클릭 → 해당 기업·날짜\nSoftmax 확률 바 차트 표시"]
+        P2C["필터\nTier 선택 (Tier1/Tier2)\n업종 선택 (장비/소재/부품)"]
+        P2A --> P2B
+        P2C --> P2A
+    end
+
+    subgraph P3["Page 3 — 공급망 그래프"]
+        P3A["Pyvis 그래프\n노드 크기 = 시가총액\n노드 색 = 최대 리스크 강도\n엣지 두께 = Attention Weight"]
+        P3B["Attention 순위표\n삼성전자로 향하는\n상위 10개 엣지 Attention 값\n바 차트"]
+        P3C["이벤트별 토글\n일본 수출규제 / 우크라이나 / 엔캐리\n전환 시 Attention 즉시 업데이트"]
+        P3A --- P3B
+        P3C --> P3A
+    end
+
+    subgraph P4["Page 4 — Spillover & TSI"]
+        P4A["Spillover 히트맵\n30×30 GFEVD 전이행렬\n삼성전자 행·열 강조"]
+        P4B["Rolling TSI 시계열\n200일 롤링 창\n3개 이벤트 D-Day 수직선"]
+        P4C["이벤트 전후 비교\n±60일 TSI 평균 바 차트\n전후 변화폭 표시"]
+        P4A --- P4B --- P4C
+    end
+
+    subgraph P5["Page 5 — Export"]
+        P5A["논문용 차트 선택\n체크박스로 원하는 차트 선택"]
+        P5B["PNG Export\nPlotly → 고해상도 PNG\n300 DPI"]
+        P5C["PDF Export\n선택된 차트 전체\n단일 PDF로 묶기"]
+        P5D["CSV Export\n예측 결과 테이블\n강도 라벨 포함"]
+        P5A --> P5B & P5C & P5D
+    end
+
+    subgraph CACHE["데이터 레이어"]
+        DB["SQLite\npredictions.db\n이벤트명+날짜 키로\n예측 결과 캐싱"]
+        FS["파일 시스템\ndata/raw/\nmodel/checkpoints/"]
+    end
+
+    MAIN --> P1 & P2 & P3 & P4 & P5
+    P1C <--> DB
+    P1C <--> FS
+    P2A & P3A & P4A <--> DB
+
+    style ENTRY fill:#1e293b,color:#f8fafc,stroke:#475569
+    style P1    fill:#dbeafe,stroke:#3b82f6
+    style P2    fill:#dcfce7,stroke:#22c55e
+    style P3    fill:#fce7f3,stroke:#ec4899
+    style P4    fill:#fef9c3,stroke:#eab308
+    style P5    fill:#f3e8ff,stroke:#a855f7
+    style CACHE fill:#f1f5f9,stroke:#94a3b8

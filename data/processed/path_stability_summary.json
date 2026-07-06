@@ -1,0 +1,22 @@
+{
+  "n_selected_paths": 22,
+  "n_paths_analyzed": 22,
+  "n_sig_train": 7,
+  "n_sig_test": 7,
+  "n_stable": 2,
+  "n_strong_stable": 1,
+  "n_decayed": 5,
+  "r2_test": 0.7141,
+  "stable_paths": [
+    "P032_t2_092070_t1_357780",
+    "P179_t2_036200_t1_005290"
+  ],
+  "decayed_paths": [
+    "P002_t2_083450_t1_084370",
+    "P010_t2_064290_t1_045970",
+    "P120_t2_353200_t1_045970",
+    "P129_t2_098120_t1_102710",
+    "P151_t2_053610_t1_240810"
+  ],
+  "p_sig_threshold": 0.05
+}

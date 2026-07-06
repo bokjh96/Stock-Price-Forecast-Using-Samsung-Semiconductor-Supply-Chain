@@ -1,0 +1,13 @@
+﻿check_type,k,non_neutral_ratio,f1_lasso,f1_xgboost,f1_gat_noedge,f1_gat,edge_contribution_f1,split,variant
+k_sensitivity,0.5,0.6676,0.2009,0.1842,0.2009,0.2009,0.0,,
+k_sensitivity,0.75,0.5248,0.1944,0.2513,0.1944,0.1878,-0.0067,,
+k_sensitivity,1.0,0.414,0.1667,0.2701,0.2251,0.2251,0.0,,
+k_sensitivity,1.25,0.344,0.1481,0.3209,0.0904,0.1515,0.0611,,
+k_sensitivity,1.5,0.2624,0.1093,0.2667,0.1093,0.1093,0.0,,
+k_sensitivity,1.75,0.1924,0.0819,0.2846,0.0702,0.0702,0.0,,
+k_sensitivity,2.0,0.1574,0.0595,0.293,0.293,0.293,0.0,,
+split_sensitivity,,,0.2041,0.3097,0.1456,0.1456,0.0,60/20/20,
+split_sensitivity,,,0.2009,0.1842,0.1436,0.2009,0.0573,70/15/15,
+split_sensitivity,,,0.2,0.257,0.1839,0.1067,-0.0772,75/12/12,
+proxy_sensitivity,,,,0.1842,,,,,without_peer_proxy
+proxy_sensitivity,,,,0.2695,,,,,with_peer_proxy

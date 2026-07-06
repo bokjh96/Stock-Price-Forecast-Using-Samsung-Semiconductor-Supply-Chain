@@ -1,0 +1,58 @@
+warning: `VIRTUAL_ENV=/Library/Frameworks/Python.framework/Versions/3.14` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+[09] 기준 k = 0.5
+[09] 피처 구성 이벤트: 1448건 / 전체 1448건
+[09] GAT 그래프 구성 중...
+[09] GAT 그래프: 54개 노드, 엣지 85개
+[09] GAT 이벤트 피처: H=(1448, 54, 1)
+[09] 경량 GAT 설정: hidden=16, epochs=30, patience=10
+
+[09] ① k 민감도 분석 (70/15/15 split 고정) — 4모델 비교:
+  k      non_neut    lasso      xgb    noedge      gat     Δedge
+  k=0.5   non_neut=70.0%  lasso=0.192  xgb=0.314  noedge=0.192  gat=0.192  Δedge=+0.000
+  k=0.75  non_neut=56.1%  lasso=0.173  xgb=0.238  noedge=0.176  gat=0.176  Δedge=+0.000
+  k=1.0   non_neut=45.7%  lasso=0.164  xgb=0.223  noedge=0.141  gat=0.141  Δedge=+0.000
+  k=1.25  non_neut=37.2%  lasso=0.146  xgb=0.227  noedge=0.146  gat=0.112  Δedge=-0.034 ⚠
+  k=1.5   non_neut=30.1%  lasso=0.123  xgb=0.259  noedge=0.245  gat=0.245  Δedge=+0.000
+  k=1.75  non_neut=24.0%  lasso=0.108  xgb=0.255  noedge=0.102  gat=0.108  Δedge=+0.006
+  k=2.0   non_neut=18.9%  lasso=0.086  xgb=0.294  noedge=0.274  gat=0.086  Δedge=-0.188 ⚠
+
+[09] ② Split 민감도 분석 (k=0.5 고정) — 4모델 비교:
+  split=60/20/20  lasso=0.175  xgb=0.362  noedge=0.165  gat=0.160  Δedge=-0.005
+  split=70/15/15  lasso=0.192  xgb=0.314  noedge=0.137  gat=0.168  Δedge=+0.031 ★
+  split=75/12/12  lasso=0.204  xgb=0.255  noedge=0.166  gat=0.204  Δedge=+0.038 ★
+
+[09] ③ Peer proxy 민감도 분석 (k=0.5, 70/15/15 고정):
+  without=0.3140  with=0.3081  Δ=-0.0059
+
+[09] robustness_check.csv 저장 완료 (12행)
+
+======================================================================
+[09] GAT vs GAT-NoEdge 일관성 검증
+======================================================================
+config                       GAT F1   NoEdge F1      Δ F1
+  k=0.5                      0.1923      0.1923   +0.0000
+  k=0.75                     0.1763      0.1763   +0.0000
+  k=1.0                      0.1406      0.1406   +0.0000
+  k=1.25                     0.1124      0.1463   -0.0339 ⚠
+  k=1.5                      0.2449      0.2449   +0.0000
+  k=1.75                     0.1081      0.1016   +0.0065
+  k=2.0                      0.0857      0.2736   -0.1879 ⚠
+  split=60/20/20             0.1596      0.1649   -0.0053
+  split=70/15/15             0.1678      0.1368   +0.0311 ★
+  split=75/12/12             0.2043      0.1660   +0.0384 ★
+
+======================================================================
+[09] GAT vs GAT-NoEdge 일관성 검증
+======================================================================
+엣지 기여 분포: 양수(>+0.01): 2개  음수(<-0.01): 2개  총: 10개
+평균 Δ F1: -0.0151
+중앙값 Δ F1: +0.0000
+
+======================================================================
+[09] 자동 판정
+======================================================================
+엣지 기여 양수 비율: 2/10 (20%)
+판정: 엣지 피처 효과 들쭉날쭉 — STEP 2, 3 시도 후 재판정
+
+[09] robustness_verdict.json 저장 완료
+[09] 완료 → data/processed/robustness_check.csv, robustness_verdict.json 확인

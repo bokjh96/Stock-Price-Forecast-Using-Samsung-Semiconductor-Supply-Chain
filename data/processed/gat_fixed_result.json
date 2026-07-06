@@ -1,0 +1,23 @@
+{
+  "best_hp": {
+    "hidden_dim": 32,
+    "num_heads": 4,
+    "dropout": 0.2,
+    "entropy_reg_weight": 0.001,
+    "lr": 0.005
+  },
+  "val_auc": 0.5014,
+  "val_auc_raw": 0.5014,
+  "val_f1": 0.6538,
+  "val_mcc": 0.0138,
+  "active_nodes": 12,
+  "inversion_detected": false,
+  "entropy_before_reg": 2.4847,
+  "entropy_after_reg": 2.4838,
+  "fix_applied": [
+    "sigmoid_attention",
+    "entropy_reg",
+    "binary_target",
+    "inversion_correction"
+  ]
+}

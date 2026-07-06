@@ -1,0 +1,106 @@
+%% ================================================================
+%% CITRAS — 삼성전자 반도체 공급망 리스크 예측 파이프라인
+%% 분석 범위: 삼성전자(Tier0) + 29개 협력사
+%% ================================================================
+
+flowchart TD
+
+    %% ── 원본 데이터 ─────────────────────────────────────────────
+    subgraph RAW["원본 데이터 (data/raw/)"]
+        direction LR
+        NF["node_features_filled.csv\n30개 기업 × 일별 피처\n(2018–2025)"]
+        CAR["car_detailed.csv\n이벤트별 일별 AR\nt+1 ~ t+5 거래일"]
+        EJ["edge_features_final.json\n35개 공급망 엣지\nE01 / E04 / E06 / E07"]
+    end
+
+    %% ── Step 1: 데이터 격리 ────────────────────────────────────
+    subgraph S1["Step 1 — 데이터 격리 (Leakage 차단)"]
+        direction TB
+        SNAP["build_snapshot(event_date)\n이벤트 t-1 기준 필터\n엄격한 < event_date 조건\n→ FeatureSnapshot [N × 10]"]
+        TIER["Tier 보정\nCSV 오기입 → config.TICKER_TO_TIER\n덮어쓰기"]
+        ZSCORE["z-score 정규화\n(mean=0, std=1)\n피처별 독립 적용"]
+        SNAP --> TIER --> ZSCORE
+    end
+
+    %% ── Step 2: 동적 레이블링 ──────────────────────────────────
+    subgraph S2["Step 2 — 동적 레이블링"]
+        direction TB
+        SIGMA["σ(t): 이벤트 전 시장 변동성\n변동성_20일 컬럼 활용 가능"]
+        TAU["τ(t) = k × σ(t)\n고정: ±0.5% (기본)\n동적: market_vol 인수 전달 시"]
+        LBL["AR → 3-class\n하락 (AR < -τ)\n보합 (-τ ≤ AR ≤ +τ)\n상승 (AR > +τ)\n+ AR 실수값 (회귀용)"]
+        SIGMA --> TAU --> LBL
+    end
+
+    %% ── Step 3: 그래프 조립 ────────────────────────────────────
+    subgraph S3["Step 3 — 그래프 조립"]
+        direction LR
+        X["x [N × 10]\n노드 피처 텐서\nN = 30"]
+        EI["edge_index [2 × 35]\nCOO 형식 엣지"]
+        EA["edge_attr [35 × 4]\nE01 / E04 / E06 / E07"]
+        YCLS["y [N × 5] long\n분류 레이블"]
+        YREG["y_reg [N × 5] float\nAR 회귀 레이블"]
+    end
+
+    %% ── Step 4: 학습 ───────────────────────────────────────────
+    subgraph S4["Step 4 — GAT 학습"]
+        direction TB
+        EV1["이벤트 1: 일본 수출규제\n2019-07-01\n소재 공급 차단 충격"]
+        EV2["이벤트 2: 우크라이나 전쟁\n2022-02-24\n지정학·원자재 충격"]
+        LOSS["λ·CrossEntropyLoss + (1-λ)·HuberLoss\nλ=0.7 | REG_SCALE=50\nAdam + CosineAnnealing + EarlyStopping(patience=30)"]
+        EV1 & EV2 --> LOSS
+    end
+
+    %% ── Step 5: 불확실성 추정 & 평가 ─────────────────────────
+    subgraph S5["Step 5 — 불확실성 추정 & 평가"]
+        direction TB
+        TS["Temperature Scaling\nLBFGS로 T 최적화\nsoftmax 과신뢰 교정"]
+        MC["MC Dropout (n=50)\nDropout 활성 상태 포워드\n→ 예측 엔트로피 H(p)"]
+        FILT["확신도 필터\nH(p) < θ → 신뢰 예측\nH(p) ≥ θ → '판단 보류'"]
+        F2["평가 지표\nAccuracy | Confidence\nMAE(AR) | F2-score (β=2)"]
+        TS --> MC --> FILT --> F2
+    end
+
+    %% ── 최종 출력 ──────────────────────────────────────────────
+    subgraph OUT["출력 (TrainResult)"]
+        direction LR
+        RES["기업 30개 × 호라이즌 5개\n\n기업          t+1    t+2    t+3    t+4    t+5\nASML          하락▼  보합─  상승▲  상승▲  상승▲\n솔브레인      하락▼  하락▼  보합─  보합─  상승▲\n티씨케이      보합─  하락▼  하락▼  보합─  보합─\n\n+ 신뢰도(confidence) + AR 예측값(reg) + 엔트로피"]
+    end
+
+    %% ── 데이터 흐름 ────────────────────────────────────────────
+    NF  --> S1
+    CAR --> S2
+    EJ  --> S3
+
+    S1 --> X
+    S2 --> YCLS & YREG
+    EJ --> EI & EA
+
+    X & EI & EA & YCLS & YREG --> S3
+
+    S3 -->|"이벤트 그래프 2개"| S4
+    S4 -->|"best checkpoint"| S5
+    S5 --> OUT
+
+    %% ── 알려진 한계 ────────────────────────────────────────────
+    W1{{"⚠ E01 leakage\n전체 샘플 Spillover\nas_of_date 재실행 필요"}}
+    W2{{"⚠ E04 교차 통화\nKRW·USD·EUR·JPY 미환산\nfx_rates 인수로 해결 가능"}}
+    W3{{"⚠ GAAP 불일치\n레버리지·설비비중\n일본(J-GAAP) vs 한국(K-IFRS)"}}
+    W4{{"⚠ 극소 학습 데이터\n이벤트 2개 × 30 노드\n= 60 샘플 / 104k 파라미터"}}
+
+    S3 -.->|"엣지 피처"| W1
+    S3 -.->|"엣지 피처"| W2
+    S1 -.->|"재무 피처"| W3
+    S4 -.->|"학습 규모"| W4
+
+    %% ── 스타일 ─────────────────────────────────────────────────
+    style RAW fill:#f1f5f9,stroke:#64748b
+    style S1  fill:#dbeafe,stroke:#3b82f6
+    style S2  fill:#dcfce7,stroke:#22c55e
+    style S3  fill:#fef9c3,stroke:#eab308
+    style S4  fill:#e0e7ff,stroke:#6366f1
+    style S5  fill:#f3e8ff,stroke:#a855f7
+    style OUT fill:#ecfdf5,stroke:#10b981
+    style W1  fill:#fee2e2,stroke:#ef4444
+    style W2  fill:#fee2e2,stroke:#ef4444
+    style W3  fill:#fff7ed,stroke:#f97316
+    style W4  fill:#fff7ed,stroke:#f97316

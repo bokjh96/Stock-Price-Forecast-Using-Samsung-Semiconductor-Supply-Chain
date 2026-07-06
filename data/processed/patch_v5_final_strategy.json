@@ -1,0 +1,30 @@
+{
+  "strategy": "PATH_C+ — 강화된 하이브리드 (부분 성공)",
+  "message": "일부 지표 개선, Path A 미달.\nStage 분리로 AUC +0.10 향상, h=60에서 장기 공급망 신호 관찰.\n재설계 과정과 부분 개선을 학술적 발견으로 프레이밍 권장.",
+  "evidence": {
+    "n_edges_to_samsung": 14,
+    "binary_positive_ratio": 0.6866295264623955,
+    "binary_K": 1.2,
+    "xgb_aug_auc": 0.5869,
+    "xgb_aug_f1": 0.7631,
+    "auc_improvement": 0.1045,
+    "f1_improvement": 0.1581,
+    "embedding_top20_count": 3,
+    "h60_edge_contribution": 0.0705,
+    "h5_edge_contribution": -0.027,
+    "best_horizon": 60,
+    "soft_edge_available": true,
+    "total_edges": 1523
+  },
+  "path_a_conditions": {
+    "auc_geq_060": false,
+    "emb_top20_geq3": true,
+    "edges_geq8": true,
+    "h60_delta_positive": true
+  },
+  "path_cplus_conditions": {
+    "auc_geq_055": true,
+    "emb_top20_geq2": true,
+    "edges_geq5": true
+  }
+}

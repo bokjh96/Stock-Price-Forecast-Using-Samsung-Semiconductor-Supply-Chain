@@ -1,0 +1,13 @@
+{
+  "entropy_hard": 2.2454,
+  "entropy_combined": 3.6889,
+  "entropy_ratio": 1.6429,
+  "active_nodes_hard": 7,
+  "active_nodes_combined": 0,
+  "auc_hard": 0.4431,
+  "f1_hard": 0.7927,
+  "mcc_hard": -0.0146,
+  "auc_typed": 0.5643,
+  "f1_typed": 0.5356,
+  "mcc_typed": 0.0633
+}

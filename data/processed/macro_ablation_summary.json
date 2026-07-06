@@ -1,0 +1,11 @@
+{
+  "val_mcc_macro": 0.0,
+  "val_auc_macro": 0.5797,
+  "val_mcc_noedge": 0.0,
+  "val_auc_noedge": 0.5556,
+  "delta_mcc": 0.0,
+  "delta_auc": 0.0241,
+  "edge_contribution": "negative",
+  "horizon": "CAR_60",
+  "macro_dim": 8
+}

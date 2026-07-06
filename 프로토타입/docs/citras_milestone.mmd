@@ -1,0 +1,31 @@
+%% ============================================================
+%% CITRAS v2 — 2주 마일스톤 간트 차트
+%% ============================================================
+
+gantt
+    title CITRAS v2 개발 마일스톤 (2주)
+    dateFormat  YYYY-MM-DD
+    axisFormat  Day %d
+
+    section Phase 1 · 모델 재설계 (Day 1~5)
+    feature_builder.py 수정 (t-1 스냅샷)     :crit, p1a, 2026-04-24, 1d
+    label_builder.py 신규 (강도 라벨)         :crit, p1b, after p1a, 1d
+    edge_builder.py 통일 (E01~E06 키)         :p1c, after p1a, 1d
+    gat_model.py Horizon Head × 5 추가        :crit, p1d, after p1b, 1d
+    trainer.py Train/Test 분리 학습            :crit, p1e, after p1d, 1d
+    Phase 1 검증 (엔캐리 예측 출력 확인)       :milestone, after p1e, 0d
+
+    section Phase 2 · 대시보드 (Day 6~11)
+    app/main.py 진입점 + 라우팅               :p2a, after p1e, 1d
+    Page 1 이벤트 입력 + SQLite 캐시          :p2b, after p2a, 1d
+    Page 2 강도 히트맵 (Plotly)               :p2c, after p2b, 1d
+    Page 3 공급망 그래프 (Pyvis + Attention)  :crit, p2d, after p2b, 2d
+    Page 4 Spillover·TSI 이식                 :p2e, after p2c, 1d
+    Page 5 Export (PNG·PDF·CSV)               :p2f, after p2e, 1d
+    Phase 2 검증 (브라우저 전체 동작)          :milestone, after p2f, 0d
+
+    section Phase 3 · 고도화 (Day 12~14)
+    신뢰도 표시 (Softmax % 병기)              :p3a, after p2f, 1d
+    자동 이벤트 감지 (pykrx 이상탐지)         :p3b, after p3a, 1d
+    논문용 최종 차트 정리 + Export            :p3c, after p3b, 1d
+    최종 발표 준비                             :milestone, after p3c, 0d

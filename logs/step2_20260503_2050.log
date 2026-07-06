@@ -1,0 +1,507 @@
+warning: `VIRTUAL_ENV=/Library/Frameworks/Python.framework/Versions/3.14` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+[06] CAR horizon: t+1 ~ t+5
+[06] 이벤트 총계: 1473건  {'tier2_positive': 842, 'tier2_negative': 438, 'spi_stress': 101, 'spi_relief': 92}
+[06] HORIZON=5: 유효 이벤트 1468/1473건
+[06] 레이블 분포    : {0: 208, 1: 1010, 2: 226}  (0=하락, 1=보합, 2=상승)
+[06] event_type 분포: {'tier2_positive': 826, 'tier2_negative': 426, 'spi_stress': 101, 'spi_relief': 91}
+[06] CAR 범위: [-0.0843, 0.1149]
+[06] 완료 → data/processed/labels.csv 확인
+[06b] CAR 이벤트 수: 1444건
+[06b] 피처 구성 가능 이벤트: 1444건
+[06b] k 후보 평가 결과:
+    k  non_neut      F1     AUC  balance   score
+ 0.50  필터 미통과 (non_neutral=70.0% > 70% (상한))
+ 0.75    56.1%  0.2485  0.5209   0.9778  0.5306
+ 1.00    45.7%  0.2247  0.5017   0.9158  0.5014
+ 1.25    37.2%  0.2149  0.5162   0.8353  0.4896
+ 1.50    30.1%  0.2375  0.5406   0.7459  0.4907
+ 1.75  필터 미통과 (non_neutral=24.0% < 30% (하한))
+ 2.00  필터 미통과 (non_neutral=19.0% < 30% (하한))
+
+[06b] 최적 k = 0.75  (Score=0.5306) ←
+⚠️ [06b] 최적 k=0.75의 AUC=0.5209 < 0.55
+⚠️ 모델이 거의 무작위 예측 → 피처 또는 레이블 설계 재검토 필요
+[06b] 레이블 분포    : {0: 419, 1: 634, 2: 391}  (0=하락, 1=보합, 2=상승)
+[06b] event_type 분포: {'tier2_positive': 826, 'tier2_negative': 426, 'spi_stress': 101, 'spi_relief': 91}
+[06b] k_selection_result.json 저장 완료
+[06b] 완료 → data/processed/labels.csv / k_selection_result.json 확인
+[07-PREP] ⚠️ 데이터 누수 컬럼 제거: ['samsung']
+[07] 총 샘플: 1444  Train: 1033 (~2023-12-28)  Val: 206
+[07] 피처 수: 97
+
+[07] XGBoost 실행 중...
+[07-XGBoost]  F1-macro=0.2849  W-F1=0.3112  AUC=0.486
+
+[07] Lasso 실행 중...
+[07-Lasso]    F1-macro=0.1831  W-F1=0.208  AUC=0.5272
+[07-GAT-DBG] 매크로 피처 수: feat=0, derived=2, 합계=2
+
+[07] GAT 데이터 - 이벤트: 1444개, 노드: 54개, 매크로: 2개  Train: 1033  Val: 206
+
+[07] GAT-NoEdge 실행 중...
+[07-GAT-DBG-GAT-NoEdge] H shape: (1444, 54, 1)  macro shape: (1444, 2)
+[07-GAT-DBG-GAT-NoEdge] y_train 분포: [308, 468, 257]
+[GAT-NoEdge epoch   0] loss=1.1245  pred_dist=[0, 274, 759]
+[GAT-NoEdge epoch   5] loss=1.1235  pred_dist=[0, 268, 765]
+[GAT-NoEdge epoch  10] loss=1.1225  pred_dist=[0, 263, 770]
+[GAT-NoEdge epoch  15] loss=1.1215  pred_dist=[0, 256, 777]
+[GAT-NoEdge epoch  20] loss=1.1205  pred_dist=[0, 254, 779]
+[GAT-NoEdge epoch  25] loss=1.1196  pred_dist=[0, 252, 781]
+[GAT-NoEdge epoch  30] loss=1.1187  pred_dist=[0, 252, 781]
+[GAT-NoEdge epoch  35] loss=1.1179  pred_dist=[0, 252, 781]
+[GAT-NoEdge epoch  40] loss=1.1170  pred_dist=[0, 252, 781]
+[GAT-NoEdge epoch  45] loss=1.1162  pred_dist=[0, 252, 781]
+[GAT-NoEdge epoch  50] loss=1.1154  pred_dist=[0, 252, 781]
+[GAT-NoEdge epoch  55] loss=1.1146  pred_dist=[0, 252, 781]
+[GAT-NoEdge epoch  60] loss=1.1139  pred_dist=[0, 252, 781]
+[GAT-NoEdge epoch  65] loss=1.1132  pred_dist=[0, 252, 781]
+[GAT-NoEdge epoch  70] loss=1.1125  pred_dist=[0, 252, 781]
+[GAT-NoEdge epoch  75] loss=1.1119  pred_dist=[0, 252, 781]
+[GAT-NoEdge epoch  80] loss=1.1112  pred_dist=[0, 252, 781]
+[GAT-NoEdge epoch  85] loss=1.1106  pred_dist=[0, 252, 781]
+[GAT-NoEdge epoch  90] loss=1.1100  pred_dist=[0, 250, 783]
+[GAT-NoEdge epoch  95] loss=1.1094  pred_dist=[0, 249, 784]
+[GAT-NoEdge epoch 100] loss=1.1089  pred_dist=[0, 249, 784]
+[GAT-NoEdge epoch 105] loss=1.1084  pred_dist=[0, 249, 784]
+[GAT-NoEdge epoch 110] loss=1.1079  pred_dist=[0, 249, 784]
+[GAT-NoEdge epoch 115] loss=1.1074  pred_dist=[0, 249, 784]
+[GAT-NoEdge epoch 120] loss=1.1069  pred_dist=[0, 249, 784]
+[GAT-NoEdge epoch 125] loss=1.1065  pred_dist=[0, 249, 784]
+[GAT-NoEdge epoch 130] loss=1.1061  pred_dist=[0, 249, 784]
+[GAT-NoEdge epoch 135] loss=1.1057  pred_dist=[0, 249, 784]
+[GAT-NoEdge epoch 140] loss=1.1053  pred_dist=[0, 249, 784]
+[GAT-NoEdge epoch 145] loss=1.1049  pred_dist=[0, 249, 784]
+[GAT-NoEdge epoch 150] loss=1.1045  pred_dist=[0, 249, 784]
+[GAT-NoEdge epoch 155] loss=1.1042  pred_dist=[0, 249, 784]
+[GAT-NoEdge epoch 160] loss=1.1039  pred_dist=[0, 249, 784]
+[GAT-NoEdge epoch 165] loss=1.1036  pred_dist=[0, 250, 783]
+[GAT-NoEdge epoch 170] loss=1.1033  pred_dist=[0, 250, 783]
+[GAT-NoEdge epoch 175] loss=1.1030  pred_dist=[0, 250, 783]
+[GAT-NoEdge epoch 180] loss=1.1027  pred_dist=[0, 252, 781]
+[GAT-NoEdge epoch 185] loss=1.1024  pred_dist=[0, 252, 781]
+[GAT-NoEdge epoch 190] loss=1.1022  pred_dist=[0, 252, 781]
+[GAT-NoEdge epoch 195] loss=1.1020  pred_dist=[0, 252, 781]
+[GAT-NoEdge epoch 199] loss=1.1018  pred_dist=[0, 254, 779]
+[07-GAT-NoEdge] F1-macro=0.2366  W-F1=0.2147  AUC=0.5040
+⚠️ [GAT-NoEdge-WARN] Active attention 노드 수: 2 → 학습 부족 의심
+⚠️ Top-5 attention: [1.0, 1.0, 0.0, 0.0, 0.0]
+
+[07] GAT (최종 모델) 실행 중...
+[07-GAT-DBG-GAT] H shape: (1444, 54, 1)  macro shape: (1444, 2)
+[07-GAT-DBG-GAT] y_train 분포: [308, 468, 257]
+[GAT epoch   0] loss=1.1132  pred_dist=[280, 753, 0]
+[GAT epoch   5] loss=1.1125  pred_dist=[282, 751, 0]
+[GAT epoch  10] loss=1.1119  pred_dist=[288, 745, 0]
+[GAT epoch  15] loss=1.1112  pred_dist=[296, 737, 0]
+[GAT epoch  20] loss=1.1106  pred_dist=[302, 731, 0]
+[GAT epoch  25] loss=1.1100  pred_dist=[305, 728, 0]
+[GAT epoch  30] loss=1.1095  pred_dist=[319, 714, 0]
+[GAT epoch  35] loss=1.1089  pred_dist=[327, 706, 0]
+[GAT epoch  40] loss=1.1084  pred_dist=[329, 704, 0]
+[GAT epoch  45] loss=1.1079  pred_dist=[334, 699, 0]
+[GAT epoch  50] loss=1.1075  pred_dist=[337, 696, 0]
+[GAT epoch  55] loss=1.1070  pred_dist=[349, 684, 0]
+[GAT epoch  60] loss=1.1066  pred_dist=[356, 677, 0]
+[GAT epoch  65] loss=1.1062  pred_dist=[362, 671, 0]
+[GAT epoch  70] loss=1.1058  pred_dist=[367, 666, 0]
+[GAT epoch  75] loss=1.1054  pred_dist=[372, 661, 0]
+[GAT epoch  80] loss=1.1051  pred_dist=[389, 644, 0]
+[GAT epoch  85] loss=1.1047  pred_dist=[399, 633, 1]
+[GAT epoch  90] loss=1.1044  pred_dist=[404, 628, 1]
+[GAT epoch  95] loss=1.1041  pred_dist=[407, 624, 2]
+[GAT epoch 100] loss=1.1038  pred_dist=[412, 619, 2]
+[GAT epoch 105] loss=1.1035  pred_dist=[412, 618, 3]
+[GAT epoch 110] loss=1.1032  pred_dist=[414, 609, 10]
+[GAT epoch 115] loss=1.1030  pred_dist=[420, 596, 17]
+[GAT epoch 120] loss=1.1027  pred_dist=[425, 585, 23]
+[GAT epoch 125] loss=1.1025  pred_dist=[425, 583, 25]
+[GAT epoch 130] loss=1.1023  pred_dist=[428, 578, 27]
+[GAT epoch 135] loss=1.1020  pred_dist=[428, 574, 31]
+[GAT epoch 140] loss=1.1018  pred_dist=[430, 530, 73]
+[GAT epoch 145] loss=1.1016  pred_dist=[432, 522, 79]
+[GAT epoch 150] loss=1.1014  pred_dist=[432, 513, 88]
+[GAT epoch 155] loss=1.1012  pred_dist=[433, 511, 89]
+[GAT epoch 160] loss=1.1011  pred_dist=[433, 508, 92]
+[GAT epoch 165] loss=1.1009  pred_dist=[433, 507, 93]
+[GAT epoch 170] loss=1.1007  pred_dist=[433, 505, 95]
+[GAT epoch 175] loss=1.1006  pred_dist=[433, 501, 99]
+[GAT epoch 180] loss=1.1004  pred_dist=[433, 498, 102]
+[GAT epoch 185] loss=1.1003  pred_dist=[433, 494, 106]
+[GAT epoch 190] loss=1.1002  pred_dist=[433, 494, 106]
+[GAT epoch 195] loss=1.1000  pred_dist=[433, 494, 106]
+[GAT epoch 199] loss=1.0999  pred_dist=[433, 494, 106]
+[07-GAT] F1-macro=0.3234  W-F1=0.3342  AUC=0.5009
+⚠️ [GAT-WARN] Active attention 노드 수: 2 → 학습 부족 의심
+⚠️ Top-5 attention: [1.0, 1.0, 0.0, 0.0, 0.0]
+
+=================================================================
+[07] 4모델 성능 비교 (Validation, 동일 split 70/15/15)
+=================================================================
+        모델  F1-macro  Weighted-F1  ROC-AUC      비고
+     Lasso    0.1831       0.2080   0.5272  선형 하한선
+   XGBoost    0.2849       0.3112   0.4860 비선형 비교군
+GAT-NoEdge    0.2366       0.2147   0.5040   엣지 제거
+     GAT ★    0.3234       0.3342   0.5009   최종 모델
+=================================================================
+[07] 엣지 피처 순기여분 (GAT - GAT-NoEdge F1-macro): +0.0868
+
+[07] DROP 대상 피처: 0개
+[07] 상위 5개 피처 (avg_rank 기준):
+            xgb_shap  lasso_coef  avg_rank
+sdi_086390  0.060396    0.012431      5.00
+sdi_036810  0.043183    0.014761      9.50
+sdi_144960  0.128132    0.000000     25.75
+sdi_222800  0.113827    0.000000     26.25
+t2_252990   0.067553    0.000000     26.75
+
+[07] GAT 전체 이벤트 평균 - Samsung 방향 상위 Attention 경로:
+     node_12→Samsung: α=1.0000
+     node_6→Samsung: α=1.0000
+[07] 완료 → data/processed/model_comparison.csv 확인
+[06] CAR horizon: t+1 ~ t+10
+[06] 이벤트 총계: 1473건  {'tier2_positive': 842, 'tier2_negative': 438, 'spi_stress': 101, 'spi_relief': 92}
+[06] HORIZON=10: 유효 이벤트 1465/1473건
+[06] 레이블 분포    : {0: 308, 1: 796, 2: 337}  (0=하락, 1=보합, 2=상승)
+[06] event_type 분포: {'tier2_positive': 824, 'tier2_negative': 426, 'spi_stress': 101, 'spi_relief': 90}
+[06] CAR 범위: [-0.1070, 0.1376]
+[06] 완료 → data/processed/labels.csv 확인
+[06b] CAR 이벤트 수: 1441건
+[06b] 피처 구성 가능 이벤트: 1441건
+[06b] k 후보 평가 결과:
+    k  non_neut      F1     AUC  balance   score
+ 0.50  필터 미통과 (non_neutral=79.2% > 70% (상한))
+ 0.75  필터 미통과 (non_neutral=71.3% > 70% (상한))
+ 1.00    63.8%  0.3346  0.5796   0.9981  0.5898
+ 1.25    54.9%  0.2627  0.5674   0.9725  0.5570
+ 1.50    44.8%  0.1927  0.5737   0.9079  0.5262
+ 1.75    38.6%  0.2048  0.5683   0.8503  0.5156
+ 2.00    33.0%  0.2229  0.5833   0.7844  0.5154
+
+[06b] 최적 k = 1.0  (Score=0.5898) ←
+[06b] 레이블 분포    : {0: 446, 1: 522, 2: 473}  (0=하락, 1=보합, 2=상승)
+[06b] event_type 분포: {'tier2_positive': 824, 'tier2_negative': 426, 'spi_stress': 101, 'spi_relief': 90}
+[06b] k_selection_result.json 저장 완료
+[06b] 완료 → data/processed/labels.csv / k_selection_result.json 확인
+[07-PREP] ⚠️ 데이터 누수 컬럼 제거: ['samsung']
+[07] 총 샘플: 1441  Train: 1033 (~2023-12-28)  Val: 206
+[07] 피처 수: 97
+
+[07] XGBoost 실행 중...
+[07-XGBoost]  F1-macro=0.3223  W-F1=0.3209  AUC=0.546
+
+[07] Lasso 실행 중...
+[07-Lasso]    F1-macro=0.1995  W-F1=0.2557  AUC=0.5
+[07-GAT-DBG] 매크로 피처 수: feat=0, derived=2, 합계=2
+
+[07] GAT 데이터 - 이벤트: 1441개, 노드: 54개, 매크로: 2개  Train: 1033  Val: 206
+
+[07] GAT-NoEdge 실행 중...
+[07-GAT-DBG-GAT-NoEdge] H shape: (1441, 54, 1)  macro shape: (1441, 2)
+[07-GAT-DBG-GAT-NoEdge] y_train 분포: [330, 399, 304]
+[GAT-NoEdge epoch   0] loss=1.1016  pred_dist=[997, 22, 14]
+[GAT-NoEdge epoch   5] loss=1.1013  pred_dist=[995, 19, 19]
+[GAT-NoEdge epoch  10] loss=1.1010  pred_dist=[992, 14, 27]
+[GAT-NoEdge epoch  15] loss=1.1007  pred_dist=[984, 14, 35]
+[GAT-NoEdge epoch  20] loss=1.1004  pred_dist=[981, 13, 39]
+[GAT-NoEdge epoch  25] loss=1.1002  pred_dist=[975, 12, 46]
+[GAT-NoEdge epoch  30] loss=1.1000  pred_dist=[967, 11, 55]
+[GAT-NoEdge epoch  35] loss=1.0998  pred_dist=[959, 8, 66]
+[GAT-NoEdge epoch  40] loss=1.0996  pred_dist=[954, 6, 73]
+[GAT-NoEdge epoch  45] loss=1.0994  pred_dist=[942, 5, 86]
+[GAT-NoEdge epoch  50] loss=1.0993  pred_dist=[930, 5, 98]
+[GAT-NoEdge epoch  55] loss=1.0991  pred_dist=[922, 5, 106]
+[GAT-NoEdge epoch  60] loss=1.0990  pred_dist=[911, 5, 117]
+[GAT-NoEdge epoch  65] loss=1.0989  pred_dist=[891, 5, 137]
+[GAT-NoEdge epoch  70] loss=1.0988  pred_dist=[875, 6, 152]
+[GAT-NoEdge epoch  75] loss=1.0987  pred_dist=[860, 6, 167]
+[GAT-NoEdge epoch  80] loss=1.0986  pred_dist=[844, 8, 181]
+[GAT-NoEdge epoch  85] loss=1.0985  pred_dist=[822, 11, 200]
+[GAT-NoEdge epoch  90] loss=1.0984  pred_dist=[802, 12, 219]
+[GAT-NoEdge epoch  95] loss=1.0983  pred_dist=[788, 13, 232]
+[GAT-NoEdge epoch 100] loss=1.0983  pred_dist=[772, 14, 247]
+[GAT-NoEdge epoch 105] loss=1.0982  pred_dist=[757, 14, 262]
+[GAT-NoEdge epoch 110] loss=1.0982  pred_dist=[739, 20, 274]
+[GAT-NoEdge epoch 115] loss=1.0981  pred_dist=[732, 26, 275]
+[GAT-NoEdge epoch 120] loss=1.0981  pred_dist=[716, 28, 289]
+[GAT-NoEdge epoch 125] loss=1.0980  pred_dist=[692, 39, 302]
+[GAT-NoEdge epoch 130] loss=1.0980  pred_dist=[674, 41, 318]
+[GAT-NoEdge epoch 135] loss=1.0980  pred_dist=[658, 45, 330]
+[GAT-NoEdge epoch 140] loss=1.0980  pred_dist=[640, 49, 344]
+[GAT-NoEdge epoch 145] loss=1.0979  pred_dist=[624, 54, 355]
+[GAT-NoEdge epoch 150] loss=1.0979  pred_dist=[601, 59, 373]
+[GAT-NoEdge epoch 155] loss=1.0979  pred_dist=[575, 70, 388]
+[GAT-NoEdge epoch 160] loss=1.0979  pred_dist=[557, 76, 400]
+[GAT-NoEdge epoch 165] loss=1.0979  pred_dist=[537, 87, 409]
+[GAT-NoEdge epoch 170] loss=1.0979  pred_dist=[518, 99, 416]
+[GAT-NoEdge epoch 175] loss=1.0978  pred_dist=[486, 115, 432]
+[GAT-NoEdge epoch 180] loss=1.0978  pred_dist=[467, 127, 439]
+[GAT-NoEdge epoch 185] loss=1.0978  pred_dist=[440, 142, 451]
+[GAT-NoEdge epoch 190] loss=1.0978  pred_dist=[411, 162, 460]
+[GAT-NoEdge epoch 195] loss=1.0978  pred_dist=[391, 176, 466]
+[GAT-NoEdge epoch 199] loss=1.0978  pred_dist=[382, 179, 472]
+[07-GAT-NoEdge] F1-macro=0.3306  W-F1=0.3436  AUC=0.4974
+⚠️ [GAT-NoEdge-WARN] Active attention 노드 수: 2 → 학습 부족 의심
+⚠️ Top-5 attention: [1.0, 1.0, 0.0, 0.0, 0.0]
+
+[07] GAT (최종 모델) 실행 중...
+[07-GAT-DBG-GAT] H shape: (1441, 54, 1)  macro shape: (1441, 2)
+[07-GAT-DBG-GAT] y_train 분포: [330, 399, 304]
+[GAT epoch   0] loss=1.1096  pred_dist=[5, 1024, 4]
+[GAT epoch   5] loss=1.1090  pred_dist=[5, 1023, 5]
+[GAT epoch  10] loss=1.1084  pred_dist=[3, 1024, 6]
+[GAT epoch  15] loss=1.1078  pred_dist=[3, 1023, 7]
+[GAT epoch  20] loss=1.1072  pred_dist=[0, 1026, 7]
+[GAT epoch  25] loss=1.1066  pred_dist=[0, 1025, 8]
+[GAT epoch  30] loss=1.1061  pred_dist=[0, 1024, 9]
+[GAT epoch  35] loss=1.1056  pred_dist=[0, 1024, 9]
+[GAT epoch  40] loss=1.1052  pred_dist=[0, 1022, 11]
+[GAT epoch  45] loss=1.1047  pred_dist=[0, 1019, 14]
+[GAT epoch  50] loss=1.1043  pred_dist=[0, 1018, 15]
+[GAT epoch  55] loss=1.1039  pred_dist=[0, 1016, 17]
+[GAT epoch  60] loss=1.1036  pred_dist=[0, 1013, 20]
+[GAT epoch  65] loss=1.1032  pred_dist=[0, 1008, 25]
+[GAT epoch  70] loss=1.1029  pred_dist=[0, 1007, 26]
+[GAT epoch  75] loss=1.1026  pred_dist=[0, 1005, 28]
+[GAT epoch  80] loss=1.1023  pred_dist=[0, 1002, 31]
+[GAT epoch  85] loss=1.1020  pred_dist=[0, 999, 34]
+[GAT epoch  90] loss=1.1018  pred_dist=[0, 997, 36]
+[GAT epoch  95] loss=1.1015  pred_dist=[0, 996, 37]
+[GAT epoch 100] loss=1.1013  pred_dist=[0, 993, 40]
+[GAT epoch 105] loss=1.1011  pred_dist=[0, 990, 43]
+[GAT epoch 110] loss=1.1009  pred_dist=[0, 983, 50]
+[GAT epoch 115] loss=1.1007  pred_dist=[0, 974, 59]
+[GAT epoch 120] loss=1.1005  pred_dist=[0, 968, 65]
+[GAT epoch 125] loss=1.1004  pred_dist=[0, 964, 69]
+[GAT epoch 130] loss=1.1002  pred_dist=[0, 963, 70]
+[GAT epoch 135] loss=1.1001  pred_dist=[0, 961, 72]
+[GAT epoch 140] loss=1.0999  pred_dist=[0, 949, 84]
+[GAT epoch 145] loss=1.0998  pred_dist=[0, 939, 94]
+[GAT epoch 150] loss=1.0997  pred_dist=[0, 928, 105]
+[GAT epoch 155] loss=1.0996  pred_dist=[0, 915, 118]
+[GAT epoch 160] loss=1.0995  pred_dist=[0, 897, 136]
+[GAT epoch 165] loss=1.0994  pred_dist=[0, 886, 147]
+[GAT epoch 170] loss=1.0993  pred_dist=[0, 873, 160]
+[GAT epoch 175] loss=1.0992  pred_dist=[0, 862, 171]
+[GAT epoch 180] loss=1.0991  pred_dist=[0, 854, 179]
+[GAT epoch 185] loss=1.0990  pred_dist=[0, 842, 191]
+[GAT epoch 190] loss=1.0989  pred_dist=[0, 826, 207]
+[GAT epoch 195] loss=1.0989  pred_dist=[0, 816, 217]
+[GAT epoch 199] loss=1.0988  pred_dist=[0, 805, 228]
+[07-GAT] F1-macro=0.2024  W-F1=0.1697  AUC=0.4958
+⚠️ [GAT-WARN] Active attention 노드 수: 2 → 학습 부족 의심
+⚠️ Top-5 attention: [1.0, 1.0, 0.0, 0.0, 0.0]
+
+=================================================================
+[07] 4모델 성능 비교 (Validation, 동일 split 70/15/15)
+=================================================================
+        모델  F1-macro  Weighted-F1  ROC-AUC      비고
+     Lasso    0.1995       0.2557   0.5000  선형 하한선
+   XGBoost    0.3223       0.3209   0.5460 비선형 비교군
+GAT-NoEdge    0.3306       0.3436   0.4974   엣지 제거
+     GAT ★    0.2024       0.1697   0.4958   최종 모델
+=================================================================
+[07] 엣지 피처 순기여분 (GAT - GAT-NoEdge F1-macro): -0.1282
+
+[07] DROP 대상 피처: 0개
+[07] 상위 5개 피처 (avg_rank 기준):
+            xgb_shap  lasso_coef  avg_rank
+sdi_412350  0.202853         0.0      25.0
+sdi_092070  0.105634         0.0      25.5
+sdi_079370  0.088082         0.0      26.0
+sdi_110990  0.086384         0.0      26.5
+sdi_083450  0.086102         0.0      27.0
+
+[07] GAT 전체 이벤트 평균 - Samsung 방향 상위 Attention 경로:
+     node_12→Samsung: α=1.0000
+     node_6→Samsung: α=1.0000
+[07] 완료 → data/processed/model_comparison.csv 확인
+[06] CAR horizon: t+1 ~ t+20
+[06] 이벤트 총계: 1473건  {'tier2_positive': 842, 'tier2_negative': 438, 'spi_stress': 101, 'spi_relief': 92}
+[06] HORIZON=20: 유효 이벤트 1460/1473건
+[06] 레이블 분포    : {0: 414, 1: 556, 2: 466}  (0=하락, 1=보합, 2=상승)
+[06] event_type 분포: {'tier2_positive': 821, 'tier2_negative': 425, 'spi_stress': 101, 'spi_relief': 89}
+[06] CAR 범위: [-0.2023, 0.1829]
+[06] 완료 → data/processed/labels.csv 확인
+[06b] CAR 이벤트 수: 1436건
+[06b] 피처 구성 가능 이벤트: 1436건
+[06b] k 후보 평가 결과:
+    k  non_neut      F1     AUC  balance   score
+ 0.50  필터 미통과 (non_neutral=84.9% > 70% (상한))
+ 0.75  필터 미통과 (non_neutral=78.3% > 70% (상한))
+ 1.00  필터 미통과 (non_neutral=73.1% > 70% (상한))
+ 1.25    67.6%  0.2806  0.4618   0.9995  0.5150
+ 1.50    61.3%  0.1739  0.5009   0.9932  0.5013
+ 1.75    56.4%  0.1587  0.4464   0.9777  0.4664
+ 2.00    49.6%  0.1700  0.4649   0.9414  0.4717
+
+[06b] 최적 k = 1.25  (Score=0.5150) ←
+⚠️ [06b] 최적 k=1.25의 AUC=0.4618 < 0.55
+⚠️ 모델이 거의 무작위 예측 → 피처 또는 레이블 설계 재검토 필요
+[06b] 레이블 분포    : {0: 469, 1: 465, 2: 502}  (0=하락, 1=보합, 2=상승)
+[06b] event_type 분포: {'tier2_positive': 821, 'tier2_negative': 425, 'spi_stress': 101, 'spi_relief': 89}
+[06b] k_selection_result.json 저장 완료
+[06b] 완료 → data/processed/labels.csv / k_selection_result.json 확인
+[07-PREP] ⚠️ 데이터 누수 컬럼 제거: ['samsung']
+[07] 총 샘플: 1436  Train: 1033 (~2023-12-28)  Val: 206
+[07] 피처 수: 97
+
+[07] XGBoost 실행 중...
+[07-XGBoost]  F1-macro=0.2563  W-F1=0.3036  AUC=0.5004
+
+[07] Lasso 실행 중...
+[07-Lasso]    F1-macro=0.2208  W-F1=0.328  AUC=0.5
+[07-GAT-DBG] 매크로 피처 수: feat=0, derived=2, 합계=2
+
+[07] GAT 데이터 - 이벤트: 1436개, 노드: 54개, 매크로: 2개  Train: 1033  Val: 206
+
+[07] GAT-NoEdge 실행 중...
+[07-GAT-DBG-GAT-NoEdge] H shape: (1436, 54, 1)  macro shape: (1436, 2)
+[07-GAT-DBG-GAT-NoEdge] y_train 분포: [346, 365, 322]
+[GAT-NoEdge epoch   0] loss=1.1046  pred_dist=[850, 0, 183]
+[GAT-NoEdge epoch   5] loss=1.1041  pred_dist=[860, 0, 173]
+[GAT-NoEdge epoch  10] loss=1.1037  pred_dist=[875, 0, 158]
+[GAT-NoEdge epoch  15] loss=1.1033  pred_dist=[896, 0, 137]
+[GAT-NoEdge epoch  20] loss=1.1029  pred_dist=[920, 0, 113]
+[GAT-NoEdge epoch  25] loss=1.1025  pred_dist=[937, 0, 96]
+[GAT-NoEdge epoch  30] loss=1.1022  pred_dist=[949, 0, 84]
+[GAT-NoEdge epoch  35] loss=1.1018  pred_dist=[965, 0, 68]
+[GAT-NoEdge epoch  40] loss=1.1016  pred_dist=[982, 0, 51]
+[GAT-NoEdge epoch  45] loss=1.1013  pred_dist=[995, 0, 38]
+[GAT-NoEdge epoch  50] loss=1.1010  pred_dist=[1012, 0, 21]
+[GAT-NoEdge epoch  55] loss=1.1008  pred_dist=[1018, 0, 15]
+[GAT-NoEdge epoch  60] loss=1.1006  pred_dist=[1025, 0, 8]
+[GAT-NoEdge epoch  65] loss=1.1004  pred_dist=[1031, 0, 2]
+[GAT-NoEdge epoch  70] loss=1.1003  pred_dist=[1033, 0, 0]
+[GAT-NoEdge epoch  75] loss=1.1001  pred_dist=[1033, 0, 0]
+[GAT-NoEdge epoch  80] loss=1.1000  pred_dist=[1033, 0, 0]
+[GAT-NoEdge epoch  85] loss=1.0998  pred_dist=[1033, 0, 0]
+[GAT-NoEdge epoch  90] loss=1.0997  pred_dist=[1033, 0, 0]
+[GAT-NoEdge epoch  95] loss=1.0996  pred_dist=[1033, 0, 0]
+[GAT-NoEdge epoch 100] loss=1.0995  pred_dist=[1031, 0, 2]
+[GAT-NoEdge epoch 105] loss=1.0994  pred_dist=[1028, 0, 5]
+[GAT-NoEdge epoch 110] loss=1.0993  pred_dist=[1025, 0, 8]
+[GAT-NoEdge epoch 115] loss=1.0993  pred_dist=[1024, 0, 9]
+[GAT-NoEdge epoch 120] loss=1.0992  pred_dist=[1021, 0, 12]
+[GAT-NoEdge epoch 125] loss=1.0991  pred_dist=[1017, 0, 16]
+[GAT-NoEdge epoch 130] loss=1.0991  pred_dist=[1011, 0, 22]
+[GAT-NoEdge epoch 135] loss=1.0990  pred_dist=[1001, 0, 32]
+[GAT-NoEdge epoch 140] loss=1.0990  pred_dist=[990, 0, 43]
+[GAT-NoEdge epoch 145] loss=1.0990  pred_dist=[979, 0, 54]
+[GAT-NoEdge epoch 150] loss=1.0989  pred_dist=[966, 0, 67]
+[GAT-NoEdge epoch 155] loss=1.0989  pred_dist=[961, 0, 72]
+[GAT-NoEdge epoch 160] loss=1.0989  pred_dist=[948, 0, 85]
+[GAT-NoEdge epoch 165] loss=1.0988  pred_dist=[932, 0, 101]
+[GAT-NoEdge epoch 170] loss=1.0988  pred_dist=[920, 0, 113]
+[GAT-NoEdge epoch 175] loss=1.0988  pred_dist=[910, 0, 123]
+[GAT-NoEdge epoch 180] loss=1.0988  pred_dist=[898, 0, 135]
+[GAT-NoEdge epoch 185] loss=1.0988  pred_dist=[887, 0, 146]
+[GAT-NoEdge epoch 190] loss=1.0987  pred_dist=[878, 0, 155]
+[GAT-NoEdge epoch 195] loss=1.0987  pred_dist=[863, 0, 170]
+[GAT-NoEdge epoch 199] loss=1.0987  pred_dist=[853, 0, 180]
+[07-GAT-NoEdge] F1-macro=0.2707  W-F1=0.3716  AUC=0.4923
+⚠️ [GAT-NoEdge-WARN] Active attention 노드 수: 2 → 학습 부족 의심
+⚠️ Top-5 attention: [1.0, 1.0, 0.0, 0.0, 0.0]
+
+[07] GAT (최종 모델) 실행 중...
+[07-GAT-DBG-GAT] H shape: (1436, 54, 1)  macro shape: (1436, 2)
+[07-GAT-DBG-GAT] y_train 분포: [346, 365, 322]
+[GAT epoch   0] loss=1.1047  pred_dist=[225, 0, 808]
+[GAT epoch   5] loss=1.1042  pred_dist=[234, 0, 799]
+[GAT epoch  10] loss=1.1037  pred_dist=[251, 0, 782]
+[GAT epoch  15] loss=1.1032  pred_dist=[266, 0, 767]
+[GAT epoch  20] loss=1.1028  pred_dist=[277, 0, 756]
+[GAT epoch  25] loss=1.1024  pred_dist=[285, 0, 748]
+[GAT epoch  30] loss=1.1021  pred_dist=[287, 0, 746]
+[GAT epoch  35] loss=1.1017  pred_dist=[300, 0, 733]
+[GAT epoch  40] loss=1.1014  pred_dist=[314, 0, 719]
+[GAT epoch  45] loss=1.1011  pred_dist=[322, 0, 711]
+[GAT epoch  50] loss=1.1009  pred_dist=[332, 0, 701]
+[GAT epoch  55] loss=1.1007  pred_dist=[340, 0, 693]
+[GAT epoch  60] loss=1.1005  pred_dist=[353, 0, 680]
+[GAT epoch  65] loss=1.1003  pred_dist=[358, 0, 675]
+[GAT epoch  70] loss=1.1001  pred_dist=[369, 0, 664]
+[GAT epoch  75] loss=1.0999  pred_dist=[375, 0, 658]
+[GAT epoch  80] loss=1.0998  pred_dist=[386, 0, 647]
+[GAT epoch  85] loss=1.0997  pred_dist=[401, 0, 632]
+[GAT epoch  90] loss=1.0996  pred_dist=[406, 0, 627]
+[GAT epoch  95] loss=1.0995  pred_dist=[408, 0, 625]
+[GAT epoch 100] loss=1.0994  pred_dist=[422, 0, 611]
+[GAT epoch 105] loss=1.0993  pred_dist=[429, 0, 604]
+[GAT epoch 110] loss=1.0992  pred_dist=[434, 0, 599]
+[GAT epoch 115] loss=1.0991  pred_dist=[434, 0, 599]
+[GAT epoch 120] loss=1.0991  pred_dist=[436, 0, 597]
+[GAT epoch 125] loss=1.0990  pred_dist=[441, 0, 592]
+[GAT epoch 130] loss=1.0990  pred_dist=[448, 0, 585]
+[GAT epoch 135] loss=1.0989  pred_dist=[454, 0, 579]
+[GAT epoch 140] loss=1.0989  pred_dist=[457, 0, 576]
+[GAT epoch 145] loss=1.0989  pred_dist=[459, 0, 574]
+[GAT epoch 150] loss=1.0988  pred_dist=[460, 1, 572]
+[GAT epoch 155] loss=1.0988  pred_dist=[494, 1, 538]
+[GAT epoch 160] loss=1.0988  pred_dist=[500, 2, 531]
+[GAT epoch 165] loss=1.0988  pred_dist=[504, 3, 526]
+[GAT epoch 170] loss=1.0987  pred_dist=[505, 5, 523]
+[GAT epoch 175] loss=1.0987  pred_dist=[505, 8, 520]
+[GAT epoch 180] loss=1.0987  pred_dist=[506, 11, 516]
+[GAT epoch 185] loss=1.0987  pred_dist=[505, 13, 515]
+[GAT epoch 190] loss=1.0987  pred_dist=[505, 15, 513]
+[GAT epoch 195] loss=1.0987  pred_dist=[506, 15, 512]
+[GAT epoch 199] loss=1.0986  pred_dist=[507, 16, 510]
+[07-GAT] F1-macro=0.2521  W-F1=0.3228  AUC=0.4661
+⚠️ [GAT-WARN] Active attention 노드 수: 2 → 학습 부족 의심
+⚠️ Top-5 attention: [1.0, 1.0, 0.0, 0.0, 0.0]
+
+=================================================================
+[07] 4모델 성능 비교 (Validation, 동일 split 70/15/15)
+=================================================================
+        모델  F1-macro  Weighted-F1  ROC-AUC      비고
+     Lasso    0.2208       0.3280   0.5000  선형 하한선
+   XGBoost    0.2563       0.3036   0.5004 비선형 비교군
+GAT-NoEdge    0.2707       0.3716   0.4923   엣지 제거
+     GAT ★    0.2521       0.3228   0.4661   최종 모델
+=================================================================
+[07] 엣지 피처 순기여분 (GAT - GAT-NoEdge F1-macro): -0.0186
+
+[07] DROP 대상 피처: 0개
+[07] 상위 5개 피처 (avg_rank 기준):
+            xgb_shap  lasso_coef  avg_rank
+sdi_083450  0.239088         0.0      25.0
+sdi_252990  0.169551         0.0      25.5
+sdi_412350  0.131031         0.0      26.0
+sdi_110990  0.108024         0.0      26.5
+sdi_222800  0.105254         0.0      27.0
+
+[07] GAT 전체 이벤트 평균 - Samsung 방향 상위 Attention 경로:
+     node_12→Samsung: α=1.0000
+     node_6→Samsung: α=1.0000
+[07] 완료 → data/processed/model_comparison.csv 확인
+
+======================================================================
+[06c] HORIZON = 5 실행 중...
+======================================================================
+[06c] h=5 완료 → model_comparison_h5.csv
+
+======================================================================
+[06c] HORIZON = 10 실행 중...
+======================================================================
+[06c] h=10 완료 → model_comparison_h10.csv
+
+======================================================================
+[06c] HORIZON = 20 실행 중...
+======================================================================
+[06c] h=20 완료 → model_comparison_h20.csv
+
+======================================================================
+[06c] Horizon 비교 결과
+======================================================================
+ horizon    GAT F1   GAT AUC   NoEdge F1      Δ F1
+       5    0.3234    0.5009      0.2366   +0.0868 ★
+      10    0.2024    0.4958      0.3306   -0.1282
+      20    0.2521    0.4661      0.2707   -0.0186
+
+[06c] 최적 horizon: t+1~t+5
+      GAT AUC: 0.5009
+      엣지 기여: +0.0868
+
+[06c] 판정: 부분 개선 — STEP 3 진행
+[06c] horizon_sweep_result.json 저장 완료
+[06c] 완료 → data/processed/horizon_sweep_result.json 확인

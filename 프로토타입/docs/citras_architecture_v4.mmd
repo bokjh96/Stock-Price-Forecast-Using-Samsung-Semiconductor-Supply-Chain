@@ -1,0 +1,124 @@
+%% ============================================================
+%% CITRAS v4 — 모델 아키텍처 상세 다이어그램
+%% Samsung sub-graph training + SK Hynix zero-shot
+%% MC Dropout + Temperature Scaling + F2-score
+%% ============================================================
+
+flowchart TD
+
+    subgraph INPUT["입력 데이터"]
+        NF["node_features_filled.csv\n일별 × 31개 종목 × 10 피처"]
+        CAR["car_detailed.csv\n이벤트별 일별 AR (t+1~t+5)"]
+        EJ["edge_features_final.json\nE01/E04/E06/E07 × 44 엣지"]
+    end
+
+    subgraph SPLIT["Step 0 — 서브그래프 분리"]
+        direction LR
+        SAM_G["삼성 서브그래프\n30 nodes / ~35 edges\n학습용"]
+        SKH_G["SK하이닉스 서브그래프\n11 nodes / ~11 edges\n제로샷 테스트용"]
+    end
+
+    subgraph FEAT["Step 2 — 피처 & 레이블 구성"]
+        FB["feature_builder.build_snapshot(event_date)\nt-1 스냅샷 | Tier 보정 | z-score\n→ x [N × 10]"]
+        LB["label_builder.build_labels(market_vol)\n동적 τ(t) = k × σ(t) 임계값\n→ y_cls [N × 5] / y_reg [N × 5]"]
+        EB["edge_builder.load_edges()\nE01~E07 로드\n→ edge_index [2 × E] / edge_attr [E × 4]"]
+    end
+
+    subgraph MODEL["CITRASGATModel v3"]
+        direction TB
+
+        ENC["EdgeEncoder\nLinear(4→16) → ELU → Linear(16→1)\n[E × 1] 스칼라"]
+
+        subgraph BB["GATBackbone"]
+            L1["Layer 1\nGATConv(10→64, heads=4, concat)\nLayerNorm → ELU → Dropout(0.3)\n[N × 256]"]
+            L2["Layer 2\nGATConv(256→64, heads=4, concat)\nLayerNorm → ELU → Dropout(0.3)\n[N × 256]"]
+            L3["Layer 3\nGATConv(256→64, heads=1, avg)\nLayerNorm → ELU\n[N × 64]"]
+            L1 --> L2 --> L3
+        end
+
+        subgraph HD["HorizonDualHead × 5 (t+1 ~ t+5)"]
+            direction LR
+            H1["t+1\ncls: 64→32→3\nreg: 64→16→1"]
+            H2["t+2\ncls: 64→32→3\nreg: 64→16→1"]
+            H3["t+3\ncls: 64→32→3\nreg: 64→16→1"]
+            H4["t+4\ncls: 64→32→3\nreg: 64→16→1"]
+            H5["t+5\ncls: 64→32→3\nreg: 64→16→1"]
+        end
+    end
+
+    subgraph LOSS["손실 함수"]
+        CE["CrossEntropyLoss\n3-class (하락/보합/상승)\n× 5 horizons"]
+        HB["HuberLoss(δ=0.02)\nAR 회귀 × 5 horizons\n× REG_SCALE=50"]
+        TOT["Total = λ·CE + (1-λ)·Huber\nλ=0.7 | grad clip 1.0"]
+        CE & HB --> TOT
+    end
+
+    subgraph TRAIN["학습 루프"]
+        T1["일본 수출규제 2019-07-01\n삼성 30-node 서브그래프"]
+        T2["우크라이나 전쟁 2022-02-24\n삼성 30-node 서브그래프"]
+        OPT["Adam + CosineAnnealingWarmRestarts\nEarlyStopping(patience=30)"]
+        T1 & T2 --> OPT
+    end
+
+    subgraph CALIB["보정 — Temperature Scaling"]
+        TS["TemperatureScaling\nLBFGS로 T 최적화\nin-sample NLL 최소화\nT>1: 과신뢰 교정"]
+    end
+
+    subgraph UNCERT["Step 5 — MC Dropout 불확실성"]
+        MC["mc_forward(n_samples=50)\nDropout 활성 상태에서 50회 포워드\n→ MCResult"]
+        ENT["예측 엔트로피 H(p)\n= -Σ p·log(p)\n최대 log(3)≈1.099"]
+        FILT["확신도 필터 H(p) < θ\n고불확실 노드 → 판단 보류"]
+        MC --> ENT --> FILT
+    end
+
+    subgraph EVAL["평가"]
+        FULL_E["전체 그래프 평가\nAccuracy / Confidence\nMAE(AR) / F2(β=2)"]
+        ZS_E["제로샷 평가\nSK하이닉스 서브그래프\n학습에 미포함 노드 조합\nAccuracy / F2"]
+    end
+
+    %% 데이터 흐름
+    NF & CAR & EJ --> FEAT
+    FEAT --> SPLIT
+    SPLIT -->|"Samsung 29-node"| TRAIN
+    SPLIT -->|"SK Hynix 11-node"| ZS_E
+
+    FB -->|"x [N×10]"| L1
+    EB -->|"edge_attr [E×4]"| ENC
+    EB -->|"edge_index"| L1
+    ENC -->|"e [E×1]"| L1
+    L3 --> H1 & H2 & H3 & H4 & H5
+    H1 & H2 & H3 & H4 & H5 --> CE & HB
+    LB -->|"y_cls"| CE
+    LB -->|"y_reg"| HB
+    TOT --> OPT
+    OPT -->|"best checkpoint"| CALIB
+    CALIB -->|"calibrated model"| UNCERT
+    UNCERT --> FULL_E
+
+    %% 피처 모순 주의 표시
+    WARN_E04{{"⚠ E04 교차통화 비교\nKRW/EUR 시총 비율 의미 없음\nfx_rates 인수로 부분 해결"}}
+    WARN_E01{{"⚠ E01 전체 샘플 leakage\nas_of_date 파라미터 추가됨\nper-event rolling GFEVD 미구현"}}
+    WARN_GAAP{{"⚠ 레버리지/설비비중 GAAP 불일치\nJGAAP(일본) ≠ K-IFRS(한국)\n직접 비교 무의미"}}
+    WARN_MKTCAP{{"⚠ 시가총액_로그 통화 혼재\nKRW/USD/EUR/JPY 미환산\nas-is 사용 중"}}
+
+    ENC -.-> WARN_E04
+    ENC -.-> WARN_E01
+    FB -.-> WARN_GAAP
+    FB -.-> WARN_MKTCAP
+
+    %% 스타일
+    style INPUT  fill:#f1f5f9,stroke:#64748b
+    style SPLIT  fill:#dbeafe,stroke:#3b82f6
+    style FEAT   fill:#fef9c3,stroke:#eab308
+    style MODEL  fill:#dcfce7,stroke:#22c55e
+    style BB     fill:#bbf7d0,stroke:#16a34a
+    style HD     fill:#fce7f3,stroke:#ec4899
+    style LOSS   fill:#fef3c7,stroke:#d97706
+    style TRAIN  fill:#e0e7ff,stroke:#6366f1
+    style CALIB  fill:#ede9fe,stroke:#7c3aed
+    style UNCERT fill:#f3e8ff,stroke:#a855f7
+    style EVAL   fill:#ecfdf5,stroke:#10b981
+    style WARN_E04   fill:#fee2e2,stroke:#ef4444
+    style WARN_E01   fill:#fee2e2,stroke:#ef4444
+    style WARN_GAAP  fill:#fff7ed,stroke:#f97316
+    style WARN_MKTCAP fill:#fff7ed,stroke:#f97316

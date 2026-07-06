@@ -1,0 +1,6 @@
+{
+  "python.defaultInterpreterPath": "C:\\Users\\bokjh\\miniconda3\\envs\\stock_env\\python.exe",
+  "python.analysis.extraPaths": [
+    "C:\\Users\\bokjh\\miniconda3\\envs\\stock_env\\Lib\\site-packages"
+  ]
+}

@@ -1,0 +1,75 @@
+%% ============================================================
+%% CITRAS GAT v2 — 모델 아키텍처
+%% 핵심 변경: Horizon Head × 5 (일별 강도 예측)
+%% ============================================================
+
+flowchart TD
+
+    subgraph INPUT["입력 (이벤트 D-Day t-1 기준)"]
+        NF["노드 피처\n30 × 11\nt-1 스냅샷 (Data Leakage 제거)"]
+        EI["엣지 인덱스\n2 × 35\n공급망 연결 COO 형식"]
+        EA["엣지 피처\n35 × 4\nE01·E02·E04·E06"]
+    end
+
+    subgraph LABEL["학습 레이블 (★ v2 신규)"]
+        LB["강도 라벨\n30기업 × 5일\n각 셀: 0~4 (5단계 강도 클래스)\n\n소스: car_detailed.csv 일별 AR"]
+    end
+
+    subgraph ENCODER["엣지 인코더"]
+        ENC["Linear(4→16) → ELU\nLinear(16→1)\n→ 스칼라 가중치 35×1"]
+    end
+
+    subgraph BACKBONE["GAT Backbone (v1과 동일)"]
+        G1["GAT Layer 1\nGATConv(11→64, heads=4, concat)\nBN → ELU → Dropout(0.3)\n→ 30×256"]
+        G2["GAT Layer 2\nGATConv(256→64, heads=4, concat)\nBN → ELU → Dropout(0.3)\n→ 30×256"]
+        G3["GAT Layer 3\nGATConv(256→64, heads=1, avg)\nBN → ELU\n→ 30×64 노드 임베딩"]
+        AW["Attention Weights 저장\n(시각화용 — 협력사 중요도 순위)"]
+        G1 --> G2 --> G3
+        G3 --> AW
+    end
+
+    subgraph HEADS["★ Horizon Head × 5 (v2 핵심 변경)"]
+        H1["Head t+1\nLinear(64→32)→ELU→Dropout\nLinear(32→5)→Softmax\n→ 30×5 (기업별 강도 확률)"]
+        H2["Head t+2\nLinear(64→32)→ELU→Dropout\nLinear(32→5)→Softmax\n→ 30×5"]
+        H3["Head t+3\nLinear(64→32)→ELU→Dropout\nLinear(32→5)→Softmax\n→ 30×5"]
+        H4["Head t+4\nLinear(64→32)→ELU→Dropout\nLinear(32→5)→Softmax\n→ 30×5"]
+        H5["Head t+5\nLinear(64→32)→ELU→Dropout\nLinear(32→5)→Softmax\n→ 30×5"]
+    end
+
+    subgraph LOSS["손실 함수"]
+        L1["CrossEntropy t+1"]
+        L2["CrossEntropy t+2"]
+        L3["CrossEntropy t+3"]
+        L4["CrossEntropy t+4"]
+        L5["CrossEntropy t+5"]
+        LT["Total Loss\n= mean(CE_t1~CE_t5)\n+ 0.1 × Attn Regularization"]
+        L1 & L2 & L3 & L4 & L5 --> LT
+    end
+
+    subgraph OUTPUT["출력 — 강도 히트맵"]
+        OUT["기업 30개 × Horizon 5개\n\n기업        t+1  t+2  t+3  t+4  t+5\nASML        ▼▼▼  ▼    ─    ▲    ▲▲▲\n솔브레인     ▼    ▼▼▼  ▼    ─    ▲\n한미반도체    ─    ▼    ▼▼▼  ▼▼   ─\n..."]
+        PROB["예측 신뢰도\n(Softmax 최대값 %)\n예: 강한폭락 82%"]
+        OUT --- PROB
+    end
+
+    %% 흐름
+    NF & EI & EA --> ENCODER
+    EA --> ENC
+    NF & EI --> BACKBONE
+    ENC --> BACKBONE
+    G3 --> H1 & H2 & H3 & H4 & H5
+    H1 --> L1
+    H2 --> L2
+    H3 --> L3
+    H4 --> L4
+    H5 --> L5
+    LABEL -.->|"학습 시 참조"| LOSS
+    H1 & H2 & H3 & H4 & H5 --> OUTPUT
+
+    style INPUT    fill:#dbeafe,stroke:#3b82f6
+    style LABEL    fill:#fef9c3,stroke:#eab308
+    style ENCODER  fill:#e0e7ff,stroke:#6366f1
+    style BACKBONE fill:#dcfce7,stroke:#22c55e
+    style HEADS    fill:#fce7f3,stroke:#ec4899
+    style LOSS     fill:#fef3c7,stroke:#d97706
+    style OUTPUT   fill:#f3e8ff,stroke:#a855f7

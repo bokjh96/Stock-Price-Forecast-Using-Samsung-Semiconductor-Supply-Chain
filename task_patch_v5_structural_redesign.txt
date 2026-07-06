@@ -1,0 +1,898 @@
+================================================================================
+  TASK 패치 지시서 v5.0 — 구조적 재설계 (Structural Redesign)
+  작성 시점: 패치 v4 완료 후 GAT 진단 보고서 기반
+  대상 환경: antigravity 프로젝트의 Claude
+  목표: Attention collapse 근본 해결 + Path A 달성
+        (단순 튜닝이 아닌 그래프 구조·타겟·시간 축 모두 재설계)
+================================================================================
+
+[현재 상황 진단 — 패치 v4 종료 후]
+  • Path C (하이브리드) 전략으로 자동 판정됨
+  • 최적 horizon h=5, ΔF1=+0.0868 (엣지 정보 유효)
+  • 절대 AUC 0.50 (랜덤 수준), Active attention nodes = 2/55 (collapse)
+  • HP 튜닝 3조합 모두 미개선 → 모델 튜닝의 한계 확인
+  • Robustness Check: 엣지 기여 들쭉날쭉 (mean Δ F1 = -0.0151)
+
+[근본 원인 진단 (3계층)]
+
+  🟡 PRIMARY — 데이터 문제
+    - Granger BH-FDR(α=0.05) 필터가 너무 강함 → 활성 엣지 2개만 남음
+    - 샘플 1,448 vs 피처 58 → 차원의 저주
+    - t+5 단기 horizon은 공급망 신호가 미도달 (실적-주가 사이클 20~60일)
+
+  🔵 SECONDARY — 문제 정의 문제
+    - 3-class CAR 분류는 경계 모호 + 클래스 불균형
+    - 방향 예측보다 강도 예측이 통계적으로 더 강건
+
+  🔴 TERTIARY — 모델 문제
+    - 엣지 2개로는 GATConv softmax attention이 수렴 불가
+    - HP 튜닝으로 해결 불가능 (구조 자체가 문제)
+
+[핵심 통찰]
+  AUC=0.50은 "모델이 나빠서"가 아니라 "Attention이 학습할 구조 자체가 없기 때문".
+  BH-FDR 완화 + 2-hop 확장 + Soft Edge로 그래프를 살려야 GAT가 작동한다.
+  타겟 재정의(이진 분류) + Stage 분리(임베딩→XGBoost)로 학습 부담을 줄인다.
+
+[6단계 실행 원칙]
+  • STEP 1~5는 독립적으로 검증 가능 (어느 단계 실패해도 다음 단계 진행 가능)
+  • 각 STEP 종료 시 명시 지표 충족 여부 자동 판정
+  • 모든 결과 JSON으로 저장하여 STEP 6에서 종합 비교
+  • 새 파일 생성 시 기존 파일 보존 (덮어쓰기 금지)
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[STEP 1] 그래프 엣지 재설계 — BH-FDR 완화 + 2-hop 확장
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+[목적]
+  현재 활성 엣지 2개 → Attention 수렴 불가능.
+  BH-FDR 완화로 엣지 후보 풀 확장 + 2-hop 간접 연결 추가로
+  Active attention nodes ≥ 8 달성하여 GAT 학습 가능 환경 구축.
+
+[수정 위치]
+  src/03_granger_test.py
+  src/03b_edge_expansion.py (신규)
+
+[지시 사항]
+
+  STEP 1-1 — 03_granger_test.py BH-FDR 완화:
+
+    # 기존 (너무 보수적)
+    _, p_corrected, _, _ = multipletests(all_pvals, method='fdr_bh', alpha=0.05)
+
+    # 수정: 두 단계 출력
+    _, p_loose, _, _   = multipletests(all_pvals, method='fdr_bh', alpha=0.10)  # 탐색용
+    _, p_strict, _, _  = multipletests(all_pvals, method='fdr_bh', alpha=0.05)  # 보고용
+
+    # 두 결과 모두 저장
+    edges_loose  = build_edges(p_loose)   # discovery edges
+    edges_strict = build_edges(p_strict)  # confirmed edges
+
+    print(f"[03] BH-FDR α=0.10 통과: {len(edges_loose)} 엣지 (탐색)")
+    print(f"[03] BH-FDR α=0.05 통과: {len(edges_strict)} 엣지 (엄격)")
+
+    # JSON 저장
+    json.dump({
+        'edges_loose': edges_loose,
+        'edges_strict': edges_strict,
+        'alpha_loose': 0.10,
+        'alpha_strict': 0.05,
+    }, open('data/processed/granger_edge_weights.json', 'w'), indent=2)
+
+  STEP 1-2 — 03b_edge_expansion.py 신규 작성 (2-hop 확장):
+
+    # ============================================================
+    # 03b_edge_expansion.py — 2-hop 간접 연결 추가
+    # Tier2 → Tier1 → Samsung 경로의 곱 가중치 엣지 생성
+    # ============================================================
+    import json
+    import networkx as nx
+    from pathlib import Path
+
+    P = Path('data/processed')
+    granger = json.loads((P / 'granger_edge_weights.json').read_text())
+
+    # 1-hop 엣지 (loose 기준 사용 — 더 많이 확보)
+    edges_1hop = granger['edges_loose']
+
+    # 2-hop 엣지 생성: Tier2 → Tier1 → Samsung
+    G = nx.DiGraph()
+    for e in edges_1hop:
+        G.add_edge(e['source'], e['target'],
+                   weight=e['weight'], lag=e['lag'])
+
+    DECAY = 0.7  # 2-hop은 1-hop보다 약하게 가중
+    edges_2hop = []
+    samsung = 'samsung'
+
+    for t2 in [n for n in G.nodes if n.startswith('t2_')]:
+        # t2의 1-hop 이웃 중 Tier1 노드만 필터
+        for t1 in G.successors(t2):
+            if not t1.startswith('t1_'):
+                continue
+            # t1 → samsung 엣지가 있으면 2-hop 경로 성립
+            if G.has_edge(t1, samsung):
+                w_t2t1 = G[t2][t1]['weight']
+                w_t1s  = G[t1][samsung]['weight']
+                w_2hop = w_t2t1 * w_t1s * DECAY  # 곱 + 감쇠
+
+                edges_2hop.append({
+                    'source': t2,
+                    'target': samsung,
+                    'weight': float(w_2hop),
+                    'hop': 2,
+                    'path': f"{t2}→{t1}→{samsung}",
+                })
+
+    print(f"[03b] 1-hop 엣지: {len(edges_1hop)}")
+    print(f"[03b] 2-hop 엣지: {len(edges_2hop)}")
+    print(f"[03b] 총 엣지: {len(edges_1hop) + len(edges_2hop)}")
+
+    # 저장
+    json.dump({
+        'edges_1hop': edges_1hop,
+        'edges_2hop': edges_2hop,
+        'total_edges': len(edges_1hop) + len(edges_2hop),
+        'decay_factor': DECAY,
+    }, open(P / 'granger_edges_expanded.json', 'w'), indent=2)
+
+    # 자동 판정
+    n_to_samsung = sum(1 for e in edges_1hop + edges_2hop
+                       if e['target'] == 'samsung')
+    print(f"[03b] Samsung으로 들어오는 엣지: {n_to_samsung}")
+
+    if n_to_samsung >= 8:
+        verdict = "✅ 활성 엣지 충분 — STEP 2 진행"
+    elif n_to_samsung >= 4:
+        verdict = "⚠️ 활성 엣지 부족 — STEP 5 (Soft Edge) 추가 필요"
+    else:
+        verdict = "❌ 활성 엣지 매우 부족 — 그래프 구조 자체 문제"
+
+    print(f"[03b] 판정: {verdict}")
+
+[검증 기준]
+  • granger_edges_expanded.json 생성, edges_1hop + edges_2hop 합계 ≥ 15개
+  • Samsung으로 들어오는 엣지 ≥ 8개 (Active attention 가능 조건)
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[STEP 2] 타겟 재정의 — 3-class CAR → 2-class Spillover 강도
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+[목적]
+  방향 예측(상승/하락)은 단기 노이즈에 취약.
+  강도 예측(공급망 반응 큼/작음)으로 전환하면 통계적으로 더 강건.
+  이진 분류로 전환 시 평가 지표(AUC) 해석이 명확해짐.
+
+[수정 위치]
+  src/06_label_generation.py
+  src/06d_binary_label.py (신규)
+
+[지시 사항]
+
+  STEP 2-1 — 06d_binary_label.py 신규 작성:
+
+    # ============================================================
+    # 06d_binary_label.py — Spillover 강도 이진 레이블 생성
+    # 기존 labels.csv 보존, labels_binary.csv 별도 저장
+    # ============================================================
+    import pandas as pd
+    import numpy as np
+    from pathlib import Path
+
+    P = Path('data/processed')
+
+    # CAR 데이터 로드 (기존 06번 출력)
+    car = pd.read_csv(P / 'car_values.csv')
+
+    # h=5와 h=20 CAR 모두 필요 (지연 반응 측정용)
+    # 만약 h=20이 없으면 사전 계산
+    if 'CAR_20' not in car.columns:
+        print("[06d] CAR_20 사전 계산 필요 — 06_label_generation.py에서 추가 출력 필요")
+
+    # 동적 임계치 σ_t (직전 20일 KOSPI 변동성)
+    sigma_t = car['sigma_kospi_20d']
+    K = 0.5  # 기준 배수
+
+    def generate_spillover_label(row):
+        """
+        Spillover 강도 이진 레이블:
+        - 강(1): |CAR_5| > τ OR (|CAR_20| - |CAR_5|) > τ * 0.5  (즉시 또는 지연 반응)
+        - 약(0): 위 조건 모두 미달
+        """
+        tau = K * row['sigma_kospi_20d']
+        immediate = abs(row['CAR_5']) > tau
+        delayed = (abs(row['CAR_20']) - abs(row['CAR_5'])) > tau * 0.5
+        return 1 if (immediate or delayed) else 0
+
+    car['spillover_label'] = car.apply(generate_spillover_label, axis=1)
+
+    # 분포 확인
+    dist = car['spillover_label'].value_counts().to_dict()
+    print(f"[06d] Spillover 강도 분포: {dist}")
+    print(f"[06d] 강(1) 비율: {dist.get(1, 0) / len(car):.1%}")
+
+    # 30~70% 범위 체크 (불균형 방지)
+    pos_ratio = dist.get(1, 0) / len(car)
+    if pos_ratio < 0.30 or pos_ratio > 0.70:
+        print(f"⚠️ [06d] 클래스 불균형 — K 조정 필요 (현재 K={K})")
+        # K 자동 조정 시도
+        for K_alt in [0.3, 0.4, 0.6, 0.7, 0.8]:
+            tau_alt = K_alt * sigma_t
+            label_alt = car.apply(lambda r: 1 if (abs(r['CAR_5']) > K_alt * r['sigma_kospi_20d']
+                                                  or (abs(r['CAR_20']) - abs(r['CAR_5'])) > K_alt * r['sigma_kospi_20d'] * 0.5)
+                                          else 0, axis=1)
+            ratio = label_alt.mean()
+            if 0.35 <= ratio <= 0.65:
+                print(f"[06d] K={K_alt}로 조정 → 강 비율 {ratio:.1%}")
+                car['spillover_label'] = label_alt
+                K = K_alt
+                break
+
+    # 저장 (기존 labels.csv는 건드리지 않음)
+    car[['date', 'event_type', 'CAR_5', 'CAR_20',
+         'spillover_label']].to_csv(P / 'labels_binary.csv', index=False)
+
+    # 메타 저장
+    json.dump({
+        'K_used': K,
+        'positive_ratio': float(car['spillover_label'].mean()),
+        'total_events': len(car),
+        'definition': 'spillover_strength_binary',
+        'formula': '|CAR_5| > K*σ OR (|CAR_20|-|CAR_5|) > K*σ*0.5',
+    }, open(P / 'binary_label_meta.json', 'w'), indent=2)
+
+    print(f"[06d] labels_binary.csv 저장 완료 ({len(car)} 이벤트)")
+
+[검증 기준]
+  • labels_binary.csv 생성됨
+  • 강(1) 비율 30~70% 범위 (불균형 자동 조정)
+  • binary_label_meta.json에 K값과 분포 기록
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[STEP 3] GAT Stage 분리 — 표현 학습 → 예측 파이프라인
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+[목적]
+  GAT 단독으로 "그래프 이해 + 시계열 예측"을 동시에 풀게 하는 것은 과도.
+  Stage 1: GAT는 노드 임베딩만 생성 (비지도 Link Prediction)
+  Stage 2: 임베딩 + 노드 피처 → XGBoost로 예측
+  → GAT 실패와 무관하게 XGBoost 성능 향상 가능
+
+[수정 위치]
+  src/07c_gat_embedding.py (신규)
+  src/07d_xgb_with_embedding.py (신규)
+
+[지시 사항]
+
+  STEP 3-1 — 07c_gat_embedding.py 신규 작성:
+
+    # ============================================================
+    # 07c_gat_embedding.py — GAT 비지도 임베딩 생성
+    # Link Prediction 사전학습 → 노드별 32차원 임베딩
+    # ============================================================
+    import torch
+    import torch.nn as nn
+    import torch.nn.functional as F
+    from torch_geometric.nn import GATConv
+    from torch_geometric.utils import negative_sampling
+    import json
+    import numpy as np
+    from pathlib import Path
+
+    P = Path('data/processed')
+
+    class GATEncoder(nn.Module):
+        def __init__(self, in_dim, hidden_dim=64, out_dim=32, heads=4):
+            super().__init__()
+            self.gat1 = GATConv(in_dim, hidden_dim, heads=heads, dropout=0.2)
+            self.gat2 = GATConv(hidden_dim * heads, out_dim, heads=1, dropout=0.2)
+
+        def encode(self, x, edge_index, edge_attr=None):
+            h = F.elu(self.gat1(x, edge_index, edge_attr))
+            h = self.gat2(h, edge_index, edge_attr)
+            return h
+
+        def decode(self, z, edge_label_index):
+            return (z[edge_label_index[0]] * z[edge_label_index[1]]).sum(dim=-1)
+
+    # 데이터 로드 (확장 엣지 사용)
+    edges_data = json.loads((P / 'granger_edges_expanded.json').read_text())
+    all_edges = edges_data['edges_1hop'] + edges_data['edges_2hop']
+
+    # node_idx 매핑, edge_index, edge_attr 구성
+    nodes = sorted(set([e['source'] for e in all_edges] +
+                       [e['target'] for e in all_edges]))
+    node_idx = {n: i for i, n in enumerate(nodes)}
+
+    edge_index = torch.tensor([
+        [node_idx[e['source']] for e in all_edges],
+        [node_idx[e['target']] for e in all_edges]
+    ], dtype=torch.long)
+
+    edge_weight = torch.tensor([e['weight'] for e in all_edges],
+                               dtype=torch.float32)
+
+    # 노드 피처: 평균 SDI 또는 평균 수익률 (시간 평균값)
+    # 간단히는 zeros로 시작 → embedding이 구조에서만 학습
+    N = len(nodes)
+    x = torch.eye(N)  # one-hot identity feature
+
+    # Link Prediction 학습
+    model = GATEncoder(in_dim=N, hidden_dim=64, out_dim=32, heads=4)
+    optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
+
+    EPOCHS = 200
+    for epoch in range(EPOCHS):
+        model.train()
+        z = model.encode(x, edge_index, edge_weight)
+
+        # Positive: 실제 엣지
+        pos_edge = edge_index
+        # Negative: 무작위 샘플링
+        neg_edge = negative_sampling(
+            edge_index=edge_index, num_nodes=N,
+            num_neg_samples=edge_index.size(1)
+        )
+
+        pos_score = model.decode(z, pos_edge)
+        neg_score = model.decode(z, neg_edge)
+
+        loss = F.binary_cross_entropy_with_logits(
+            torch.cat([pos_score, neg_score]),
+            torch.cat([torch.ones_like(pos_score),
+                       torch.zeros_like(neg_score)])
+        )
+
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+
+        if epoch % 20 == 0:
+            print(f"[07c] epoch {epoch:3d}  link_pred_loss={loss.item():.4f}")
+
+    # 최종 임베딩 추출
+    model.eval()
+    with torch.no_grad():
+        embeddings = model.encode(x, edge_index, edge_weight).numpy()
+
+    # 저장
+    np.save(P / 'gat_embeddings.npy', embeddings)
+    json.dump({
+        'node_to_idx': node_idx,
+        'embedding_dim': 32,
+        'num_nodes': N,
+        'final_loss': float(loss.item()),
+    }, open(P / 'gat_embeddings_meta.json', 'w'), indent=2)
+
+    print(f"[07c] 임베딩 shape: {embeddings.shape}")
+    print(f"[07c] 최종 loss: {loss.item():.4f}")
+
+  STEP 3-2 — 07d_xgb_with_embedding.py 신규 작성:
+
+    # ============================================================
+    # 07d_xgb_with_embedding.py — GAT 임베딩을 XGBoost 피처로
+    # ============================================================
+    import xgboost as xgb
+    import numpy as np
+    import pandas as pd
+    import json
+    from sklearn.metrics import f1_score, roc_auc_score
+    from pathlib import Path
+
+    P = Path('data/processed')
+
+    # 데이터 로드
+    final = json.loads((P / 'final_features.json').read_text())
+    X_train = pd.read_pickle(P / 'X_train.pkl')
+    X_val   = pd.read_pickle(P / 'X_val.pkl')
+    y_train_3 = pd.read_pickle(P / 'y_train.pkl')  # 3-class
+    y_val_3   = pd.read_pickle(P / 'y_val.pkl')
+
+    # 이진 레이블 로드
+    labels_binary = pd.read_csv(P / 'labels_binary.csv')
+    # train/val 매칭 (event_idx 기준)
+    y_train = labels_binary.iloc[:len(X_train)]['spillover_label'].values
+    y_val   = labels_binary.iloc[len(X_train):len(X_train)+len(X_val)]['spillover_label'].values
+
+    # 임베딩 로드
+    embeddings = np.load(P / 'gat_embeddings.npy')
+    emb_meta = json.loads((P / 'gat_embeddings_meta.json').read_text())
+    samsung_idx = emb_meta['node_to_idx']['samsung']
+
+    # 삼성 임베딩을 모든 샘플에 broadcast하여 피처로 추가
+    samsung_emb = embeddings[samsung_idx]  # (32,)
+    samsung_emb_train = np.tile(samsung_emb, (len(X_train), 1))  # (n_train, 32)
+    samsung_emb_val   = np.tile(samsung_emb, (len(X_val), 1))
+
+    # 또는 노드별 임베딩 평균 사용 (대안)
+    # node_emb_mean = embeddings.mean(axis=0)  # (32,)
+
+    # 피처 결합
+    X_train_aug = np.hstack([X_train.values, samsung_emb_train])
+    X_val_aug   = np.hstack([X_val.values, samsung_emb_val])
+
+    # 비교 실험
+    results = {}
+
+    # 실험 1: XGBoost without embedding (baseline)
+    clf_base = xgb.XGBClassifier(n_estimators=200, max_depth=4, learning_rate=0.05,
+                                 use_label_encoder=False, eval_metric='logloss')
+    clf_base.fit(X_train.values, y_train)
+    pred_base = clf_base.predict(X_val.values)
+    proba_base = clf_base.predict_proba(X_val.values)[:, 1]
+
+    results['xgb_baseline'] = {
+        'f1_binary': float(f1_score(y_val, pred_base)),
+        'auc': float(roc_auc_score(y_val, proba_base)),
+    }
+
+    # 실험 2: XGBoost with GAT embedding
+    clf_aug = xgb.XGBClassifier(n_estimators=200, max_depth=4, learning_rate=0.05,
+                                use_label_encoder=False, eval_metric='logloss')
+    clf_aug.fit(X_train_aug, y_train)
+    pred_aug = clf_aug.predict(X_val_aug)
+    proba_aug = clf_aug.predict_proba(X_val_aug)[:, 1]
+
+    results['xgb_with_embedding'] = {
+        'f1_binary': float(f1_score(y_val, pred_aug)),
+        'auc': float(roc_auc_score(y_val, proba_aug)),
+    }
+
+    # 임베딩 기여도 (SHAP top-N 중 임베딩 차원 비율)
+    import shap
+    explainer = shap.TreeExplainer(clf_aug)
+    shap_values = explainer.shap_values(X_val_aug[:100])  # 샘플 100개
+    abs_shap = np.abs(shap_values).mean(axis=0)
+    top_20_idx = np.argsort(abs_shap)[-20:]
+
+    n_orig = X_train.shape[1]
+    emb_in_top20 = sum(1 for i in top_20_idx if i >= n_orig)
+    print(f"[07d] SHAP top-20 중 임베딩 피처: {emb_in_top20}개")
+
+    results['embedding_contribution'] = {
+        'shap_top20_embedding_count': int(emb_in_top20),
+        'auc_improvement': results['xgb_with_embedding']['auc'] -
+                           results['xgb_baseline']['auc'],
+    }
+
+    # 출력
+    print("\n" + "=" * 60)
+    print("[07d] Stage 분리 실험 결과 (이진 분류)")
+    print("=" * 60)
+    print(f"  XGB baseline       : F1={results['xgb_baseline']['f1_binary']:.4f}, "
+          f"AUC={results['xgb_baseline']['auc']:.4f}")
+    print(f"  XGB + GAT 임베딩   : F1={results['xgb_with_embedding']['f1_binary']:.4f}, "
+          f"AUC={results['xgb_with_embedding']['auc']:.4f}")
+    print(f"  임베딩 기여 (ΔAUC) : {results['embedding_contribution']['auc_improvement']:+.4f}")
+    print(f"  SHAP top-20 임베딩 : {emb_in_top20}/20")
+
+    # 저장
+    json.dump(results, open(P / 'stage_separated_result.json', 'w'),
+              indent=2, ensure_ascii=False)
+
+[검증 기준]
+  • gat_embeddings.npy 생성 (shape: 노드 수 × 32)
+  • stage_separated_result.json 저장
+  • SHAP top-20 중 임베딩 피처 ≥ 3개 (성공 기준)
+  • XGB+임베딩 AUC > XGB baseline AUC (어떤 차이라도)
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[STEP 4] Horizon 60일 실험 — 지연 반응 신호 탐색
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+[목적]
+  공급망 충격은 "수주 → 제조 → 납품 → 실적 → 주가" 경로로 최소 20~60거래일 소요.
+  h=60에서 ΔF1이 h=5보다 강해지면 "장기 공급망 신호 존재"의 직접 증거.
+  단, 이벤트 중첩 방지를 위해 80일 이격 필터 적용.
+
+[수정 위치]
+  src/06_label_generation.py (HORIZON 환경변수 사용)
+  src/06c_horizon_sweep.py (h=60 추가)
+
+[지시 사항]
+
+  STEP 4-1 — 06_label_generation.py에서 이벤트 이격 필터 추가:
+
+    HORIZON = int(os.environ.get('CAR_HORIZON', 5))
+    MIN_GAP = HORIZON + 20  # 다음 이벤트까지 최소 간격
+
+    # 기존 이벤트 식별 후 이격 필터 적용
+    events_filtered = []
+    last_event_date = None
+    for e in events_sorted_by_date:
+        if last_event_date is None or (e.date - last_event_date).days >= MIN_GAP:
+            events_filtered.append(e)
+            last_event_date = e.date
+
+    print(f"[06] HORIZON={HORIZON}, MIN_GAP={MIN_GAP}")
+    print(f"[06] 원본 이벤트: {len(events_raw)}, 이격 필터 후: {len(events_filtered)}")
+
+    # 이벤트 수 < 50이면 경고
+    if len(events_filtered) < 50:
+        print(f"⚠️ [06] HORIZON={HORIZON}: 유효 이벤트 부족 ({len(events_filtered)}건)")
+        print(f"⚠️ 이벤트 정의 완화 필요 (1σ → 0.5σ) 또는 양방향 이벤트 포함")
+
+  STEP 4-2 — 06c_horizon_sweep.py 확장:
+
+    # 기존 [5, 10, 20]에 60 추가
+    HORIZONS = [5, 20, 60]  # 10은 노이즈 구간이므로 제거
+
+    for h in HORIZONS:
+        env = os.environ.copy()
+        env['CAR_HORIZON'] = str(h)
+
+        # 06 → 06b → 07 순차 실행
+        subprocess.run(['python', 'src/06_label_generation.py'], env=env, check=True)
+        subprocess.run(['python', 'src/06b_k_selection.py'], env=env, check=True)
+        subprocess.run(['python', 'src/07_feature_importance.py'], env=env, check=True)
+
+        # 결과 백업
+        os.rename(P / 'model_comparison.csv',
+                  P / f'model_comparison_h{h}.csv')
+
+        # h=60은 이벤트 수 별도 기록
+        with open(P / f'event_count_h{h}.txt', 'w') as f:
+            f.write(str(load_event_count_for_h(h)))
+
+  STEP 4-3 — 결과 비교 및 자동 판정:
+
+    results_by_h = {}
+    for h in HORIZONS:
+        df = pd.read_csv(P / f'model_comparison_h{h}.csv')
+        results_by_h[h] = {
+            'gat_f1':    df.loc[df['모델']=='GAT ★', 'F1-macro'].values[0],
+            'gat_auc':   df.loc[df['모델']=='GAT ★', 'ROC-AUC'].values[0],
+            'noedge_f1': df.loc[df['모델']=='GAT-NoEdge', 'F1-macro'].values[0],
+            'edge_contribution': (df.loc[df['모델']=='GAT ★', 'F1-macro'].values[0]
+                                  - df.loc[df['모델']=='GAT-NoEdge', 'F1-macro'].values[0]),
+            'event_count': int(open(P / f'event_count_h{h}.txt').read().strip()),
+        }
+
+    # h=60이 h=5보다 강한지 확인
+    delta_60 = results_by_h[60]['edge_contribution']
+    delta_5  = results_by_h[5]['edge_contribution']
+
+    if delta_60 > delta_5 and results_by_h[60]['event_count'] >= 50:
+        verdict = "✅ 장기 공급망 신호 존재 — Path A 전환 가능"
+    elif delta_60 > 0.02:
+        verdict = "⚠️ h=60에서 약한 신호 — 추가 분석 필요"
+    else:
+        verdict = "❌ 장기 horizon에서도 신호 없음 — Path B 권장"
+
+    json.dump({
+        'results': results_by_h,
+        'verdict': verdict,
+        'best_horizon_for_edge': max(HORIZONS, key=lambda h: results_by_h[h]['edge_contribution']),
+    }, open(P / 'horizon_extended_result.json', 'w'), indent=2)
+
+[검증 기준]
+  • horizon_extended_result.json 생성
+  • h=60에서 유효 이벤트 ≥ 50개
+  • h=60 ΔF1 측정 완료
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[STEP 5] Soft Edge 추가 — 유사도 기반 보조 엣지
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+[목적]
+  Granger 인과(hard edge)는 통계적으로 엄격하지만 희소.
+  주가 수익률 상관계수(soft edge)를 추가하면 그래프 밀도가 충분해져
+  Attention이 분산 학습 가능. hard와 soft를 edge_type으로 구분.
+
+[수정 위치]
+  src/03c_soft_edge.py (신규)
+
+[지시 사항]
+
+  STEP 5-1 — 03c_soft_edge.py 신규 작성:
+
+    # ============================================================
+    # 03c_soft_edge.py — 상관계수 기반 보조 엣지 추가
+    # ============================================================
+    import json
+    import numpy as np
+    import pandas as pd
+    from itertools import combinations
+    from pathlib import Path
+
+    P = Path('data/processed')
+
+    # 수익률 데이터 로드
+    returns = pd.read_pickle(P / 'returns_df.pkl')
+
+    # 상관계수 행렬
+    corr_matrix = returns.corr().abs()  # 절대값 사용
+
+    # 임계치
+    SOFT_EDGE_THRESHOLD = 0.30
+
+    # 기존 hard edges 로드
+    expanded = json.loads((P / 'granger_edges_expanded.json').read_text())
+    hard_edges = expanded['edges_1hop'] + expanded['edges_2hop']
+    hard_pairs = set((e['source'], e['target']) for e in hard_edges)
+
+    # Soft edges 생성 (hard edge와 중복 제외)
+    soft_edges = []
+    nodes = list(returns.columns)
+    for n1, n2 in combinations(nodes, 2):
+        if (n1, n2) in hard_pairs or (n2, n1) in hard_pairs:
+            continue
+        c = corr_matrix.loc[n1, n2]
+        if c > SOFT_EDGE_THRESHOLD:
+            soft_edges.append({
+                'source': n1,
+                'target': n2,
+                'weight': float(c),
+                'edge_type': 'soft',
+            })
+            # 양방향 추가 (상관계수는 대칭)
+            soft_edges.append({
+                'source': n2,
+                'target': n1,
+                'weight': float(c),
+                'edge_type': 'soft',
+            })
+
+    print(f"[03c] Hard edges: {len(hard_edges)}")
+    print(f"[03c] Soft edges (corr > {SOFT_EDGE_THRESHOLD}): {len(soft_edges)}")
+
+    # 통합 저장
+    json.dump({
+        'edges': hard_edges + soft_edges,
+        'n_hard': len(hard_edges),
+        'n_soft': len(soft_edges),
+        'soft_threshold': SOFT_EDGE_THRESHOLD,
+    }, open(P / 'all_edges_combined.json', 'w'), indent=2)
+
+  STEP 5-2 — GAT 학습 시 edge_type을 학습 파라미터로:
+
+    # 07_feature_importance.py 의 GAT 부분 수정
+    # 또는 07e_gat_typed_edge.py 신규 작성
+
+    class GATWithEdgeType(nn.Module):
+        def __init__(self, in_dim, hidden_dim, out_dim, num_edge_types=2):
+            super().__init__()
+            # edge_type별로 다른 attention head 사용
+            self.edge_embedding = nn.Embedding(num_edge_types, hidden_dim)
+            self.gat = GATConv(in_dim, hidden_dim, heads=4, dropout=0.3,
+                              edge_dim=hidden_dim)
+
+        def forward(self, x, edge_index, edge_attr, edge_type):
+            # edge_attr: weight, edge_type: 0=hard, 1=soft
+            edge_emb = self.edge_embedding(edge_type)
+            edge_combined = edge_attr.unsqueeze(-1) * edge_emb
+            return self.gat(x, edge_index, edge_combined)
+
+    # 학습 후 평가
+    # Hard vs Soft 기여도 분리
+    hard_attention = compute_attention_for_edge_type(model, edge_type=0)
+    soft_attention = compute_attention_for_edge_type(model, edge_type=1)
+
+    print(f"[07e] Hard edge attention 합: {hard_attention.sum():.4f}")
+    print(f"[07e] Soft edge attention 합: {soft_attention.sum():.4f}")
+
+  STEP 5-3 — Attention Entropy 측정:
+
+    # Attention 분산 측정 (collapse 정도)
+    def attention_entropy(alpha):
+        """알파가 분산될수록 엔트로피 높음 = collapse 적음"""
+        alpha_norm = alpha / alpha.sum()
+        return -(alpha_norm * np.log(alpha_norm + 1e-10)).sum()
+
+    entropy_before = attention_entropy(alpha_baseline)  # hard only
+    entropy_after  = attention_entropy(alpha_with_soft)  # hard + soft
+
+    print(f"[05] Attention entropy (hard only): {entropy_before:.4f}")
+    print(f"[05] Attention entropy (hard+soft): {entropy_after:.4f}")
+    print(f"[05] Entropy 증가: {entropy_after - entropy_before:+.4f}")
+
+    if entropy_after > entropy_before * 1.5:
+        verdict = "✅ Soft edge가 attention 분산 정상화"
+    else:
+        verdict = "⚠️ Soft edge 효과 제한적"
+
+[검증 기준]
+  • all_edges_combined.json에 hard + soft 합계 ≥ 50개
+  • Attention entropy가 baseline 대비 1.5배 이상 증가
+  • Active attention nodes ≥ 10
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[STEP 6] 통합 평가 및 발표 전략 재결정
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+[목적]
+  STEP 1~5 결과를 종합해 발표 전략을 다시 자동 판정.
+  Path A 달성 가능성 우선 검토.
+
+[수정 위치]
+  src/10b_final_decision_v5.py (신규)
+
+[지시 사항]
+
+  STEP 6-1 — 10b_final_decision_v5.py 신규 작성:
+
+    # ============================================================
+    # 10b_final_decision_v5.py — 구조적 재설계 후 종합 판정
+    # ============================================================
+    import json
+    from pathlib import Path
+
+    P = Path('data/processed')
+
+    # 모든 결과 로드
+    edge_exp     = json.loads((P / 'granger_edges_expanded.json').read_text())
+    binary_meta  = json.loads((P / 'binary_label_meta.json').read_text())
+    stage_sep    = json.loads((P / 'stage_separated_result.json').read_text())
+    horizon_ext  = json.loads((P / 'horizon_extended_result.json').read_text())
+    soft_edge    = json.loads((P / 'all_edges_combined.json').read_text())
+
+    # 핵심 지표
+    n_edges_to_samsung = sum(1 for e in (edge_exp['edges_1hop'] + edge_exp['edges_2hop'])
+                              if e['target'] == 'samsung')
+    binary_pos_ratio = binary_meta['positive_ratio']
+    xgb_aug_auc = stage_sep['xgb_with_embedding']['auc']
+    xgb_aug_f1  = stage_sep['xgb_with_embedding']['f1_binary']
+    emb_top20 = stage_sep['embedding_contribution']['shap_top20_embedding_count']
+    h60_delta_f1 = horizon_ext['results'][60]['edge_contribution']
+    n_total_edges = len(soft_edge['edges'])
+
+    print("\n" + "=" * 70)
+    print("[10b] 구조적 재설계 결과 종합 (PATCH v5)")
+    print("=" * 70)
+    print(f"\n📊 STEP 1 (엣지 확장):")
+    print(f"   Samsung 들어오는 엣지: {n_edges_to_samsung}")
+    print(f"\n📊 STEP 2 (이진 레이블):")
+    print(f"   강(spillover) 비율: {binary_pos_ratio:.1%}")
+    print(f"\n📊 STEP 3 (Stage 분리):")
+    print(f"   XGB+임베딩 AUC: {xgb_aug_auc:.4f}")
+    print(f"   XGB+임베딩 F1: {xgb_aug_f1:.4f}")
+    print(f"   SHAP top-20 임베딩: {emb_top20}/20")
+    print(f"\n📊 STEP 4 (h=60):")
+    print(f"   h=60 ΔF1: {h60_delta_f1:+.4f}")
+    print(f"\n📊 STEP 5 (Soft Edge):")
+    print(f"   총 엣지 수: {n_total_edges}")
+
+    # Path 판정
+    path_a_conditions = [
+        xgb_aug_auc >= 0.60,           # 이진 분류 목표
+        emb_top20 >= 3,                # 임베딩 기여 명확
+        n_edges_to_samsung >= 8,       # 그래프 충분
+    ]
+    path_c_conditions = [
+        xgb_aug_auc >= 0.55,
+        emb_top20 >= 2,
+        n_edges_to_samsung >= 5,
+    ]
+
+    if all(path_a_conditions):
+        strategy = "PATH_A — 성능 추구 (재설계 성공)"
+        message = ("✅ 구조 재설계 성공. Stage 분리 + 이진 분류 + 엣지 확장이 모두 작동.\n"
+                   "   이 결과를 그대로 발표 메인으로 사용하세요.")
+    elif sum(path_c_conditions) >= 2:
+        strategy = "PATH_C+ — 강화된 하이브리드"
+        message = ("⚠️ 부분 성공. 일부 지표는 개선됐으나 Path A 미달.\n"
+                   "   재설계 과정과 부분 개선을 학술적 발견으로 프레이밍.")
+    else:
+        strategy = "PATH_B — 솔직한 발견 (재확인)"
+        message = ("❌ 구조 재설계 후에도 단기 공급망 신호 미발견.\n"
+                   "   '단기 horizon에서 공급망 신호의 본질적 한계' 학술 기여로.")
+
+    print(f"\n🎯 권장 전략: {strategy}")
+    print(f"\n{message}")
+
+    json.dump({
+        'strategy': strategy,
+        'message': message,
+        'evidence': {
+            'n_edges_to_samsung': n_edges_to_samsung,
+            'binary_positive_ratio': binary_pos_ratio,
+            'xgb_aug_auc': xgb_aug_auc,
+            'xgb_aug_f1': xgb_aug_f1,
+            'embedding_top20_count': emb_top20,
+            'h60_edge_contribution': h60_delta_f1,
+            'total_edges': n_total_edges,
+        },
+        'path_a_conditions': {
+            'auc_geq_060': path_a_conditions[0],
+            'emb_top20_geq_3': path_a_conditions[1],
+            'edges_geq_8': path_a_conditions[2],
+        },
+    }, open(P / 'patch_v5_final_strategy.json', 'w'), indent=2, ensure_ascii=False)
+
+[검증 기준]
+  • patch_v5_final_strategy.json 생성
+  • 전략 명시 (PATH_A / PATH_C+ / PATH_B)
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[실행 순서]
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Day 1 (4~6시간): STEP 1 + STEP 2
+    1-1. src/03_granger_test.py 수정 (BH-FDR α=0.10 추가)
+    1-2. src/03b_edge_expansion.py 신규 작성 후 실행
+    1-3. src/06d_binary_label.py 신규 작성 후 실행
+    → 검증: granger_edges_expanded.json, labels_binary.csv
+
+  Day 2 (4~6시간): STEP 3
+    3-1. src/07c_gat_embedding.py 신규 작성 후 실행 (200 epoch ~ 30분)
+    3-2. src/07d_xgb_with_embedding.py 신규 작성 후 실행
+    → 검증: gat_embeddings.npy, stage_separated_result.json
+
+  Day 3 (3~4시간): STEP 4
+    4-1. src/06_label_generation.py 수정 (이격 필터)
+    4-2. src/06c_horizon_sweep.py 확장 (h=60 추가)
+    4-3. 실행 (h=5, 20, 60 순차 — 각 30분)
+    → 검증: horizon_extended_result.json
+
+  Day 4 (3~4시간): STEP 5
+    5-1. src/03c_soft_edge.py 신규 작성 후 실행
+    5-2. src/07e_gat_typed_edge.py 신규 작성 후 실행
+    → 검증: all_edges_combined.json, attention entropy 측정값
+
+  Day 5 (1~2시간): STEP 6 + 발표 자료 업데이트
+    6-1. src/10b_final_decision_v5.py 신규 작성 후 실행
+    6-2. patch_v5_final_strategy.json 확인
+    6-3. 결과 따라 README.md / PPT 업데이트
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[리스크 관리]
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  💥 리스크 1 — 엣지 확장 후에도 AUC < 0.55
+    → 그래프 희소성이 문제가 아니라 단기 신호 부재.
+    → 대응: STEP 4 (h=60) 결과를 메인으로 전환.
+            "단기에는 신호 없음, 장기에는 있음" 학술 발견으로 프레이밍.
+
+  ⚡ 리스크 2 — h=60에서 유효 이벤트 < 50
+    → 검정력 부족.
+    → 대응: 이벤트 정의 완화 (1σ → 0.5σ) 또는 양방향 이벤트.
+            06_label_generation.py의 EVENT_THRESHOLD 조정.
+
+  🌀 리스크 3 — Stage 분리 후 임베딩 SHAP 기여 ≈ 0
+    → 비지도 학습이 타겟과 무관한 구조만 학습.
+    → 대응: Attention 가중치 벡터(55차원)를 직접 피처로 사용.
+            label-conditioned end-to-end fine-tuning 전환.
+
+  ✅ 공통 안전장치
+    - STEP 1~5는 독립적이므로 어느 단계 실패해도 다음 단계 진행 가능
+    - patch_v4 결과 (Path C, ΔF1=+0.0868)는 이미 확보 — 최악의 경우 fallback
+    - 모든 신규 스크립트는 기존 파일 보존 (덮어쓰기 금지)
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+[적용 완료 체크리스트]
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  □ STEP 1: granger_edges_expanded.json 생성, Samsung 엣지 ≥ 8
+  □ STEP 2: labels_binary.csv 생성, 강 비율 30~70%
+  □ STEP 3: gat_embeddings.npy 생성, SHAP top-20 임베딩 ≥ 3
+  □ STEP 4: horizon_extended_result.json, h=60 이벤트 ≥ 50
+  □ STEP 5: all_edges_combined.json, attention entropy 1.5x 증가
+  □ STEP 6: patch_v5_final_strategy.json, 전략 자동 결정
+
+  [최종 성공 조건 — Path A 달성]
+  • XGB+임베딩 이진 분류 AUC ≥ 0.60
+  • SHAP top-20 중 임베딩 피처 ≥ 3개
+  • Samsung으로 들어오는 활성 엣지 ≥ 8개
+  • h=60 ΔF1 > h=5 ΔF1 (장기 신호 강화 증명)
+
+  [Path C+ 달성 조건 — 부분 성공]
+  • XGB+임베딩 AUC ≥ 0.55
+  • SHAP top-20 중 임베딩 피처 ≥ 2개
+  • Active attention nodes ≥ 5
+
+================================================================================
+  핵심 메시지: 이번 패치는 단순 튜닝이 아닌 "구조적 재설계"입니다.
+              그래프(STEP 1, 5) + 타겟(STEP 2) + 시간(STEP 4) + 모델(STEP 3)을
+              모두 재설계하여 Attention collapse의 근본 원인을 해결합니다.
+
+  근거: AUC=0.50은 "모델이 나빠서"가 아니라 "Attention이 학습할 구조 자체가
+        없기 때문"이라는 GAT 진단 보고서의 핵심 결론에 따른 행동 계획.
+================================================================================

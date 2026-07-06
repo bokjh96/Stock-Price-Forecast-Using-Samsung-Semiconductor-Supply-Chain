@@ -1,0 +1,107 @@
+%% ================================================================
+%% CITRAS — CITRASGATModel 아키텍처 상세
+%% 입력: [N×10] 노드 피처 + [35×4] 엣지 피처
+%% 출력: t+1~t+5 방향 예측 (3-class) + AR 회귀값
+%% ================================================================
+
+flowchart TD
+
+    subgraph INPUT["입력"]
+        direction LR
+        X["x\n[N × 10]\nz-score 정규화\nN = 30 (삼성 + 협력사 29개)"]
+        EI["edge_index\n[2 × 35]\nCOO 공급망 엣지"]
+        EA["edge_attr\n[35 × 4]\nE01 / E04 / E06 / E07"]
+    end
+
+    subgraph ENC["EdgeEncoder"]
+        ENC1["Linear(4 → 16)"]
+        ENC2["ELU"]
+        ENC3["Linear(16 → 1)"]
+        ESCAL["[E × 1] 스칼라\n엣지를 단일 가중치로 압축"]
+        ENC1 --> ENC2 --> ENC3 --> ESCAL
+    end
+
+    subgraph BB["GATBackbone (3 레이어)"]
+        direction TB
+        L1["Layer 1\nGATConv(10 → 64, heads=4, concat=True)\nLayerNorm(256) → ELU → Dropout(0.3)\n[N × 256]  +  AttentionWeights₁"]
+        L2["Layer 2\nGATConv(256 → 64, heads=4, concat=True)\nLayerNorm(256) → ELU → Dropout(0.3)\n[N × 256]  +  AttentionWeights₂"]
+        L3["Layer 3\nGATConv(256 → 64, heads=1, avg)\nLayerNorm(64) → ELU\n[N × 64]   +  AttentionWeights₃"]
+        L1 --> L2 --> L3
+    end
+
+    subgraph HEADS["HorizonDualHead × 5  (t+1 ~ t+5)"]
+        direction LR
+        subgraph H1["t+1"]
+            C1["분류\n64→32→3\n[N × 3] logits"]
+            R1["회귀\n64→16→1\n[N] AR"]
+        end
+        subgraph H2["t+2"]
+            C2["분류\n64→32→3"]
+            R2["회귀\n64→16→1"]
+        end
+        subgraph H3["t+3"]
+            C3["분류\n64→32→3"]
+            R3["회귀\n64→16→1"]
+        end
+        H4["t+4\n분류 + 회귀"]
+        H5["t+5\n분류 + 회귀"]
+    end
+
+    subgraph LOSS["손실 함수"]
+        CE["CrossEntropyLoss\n3-class × 5 horizons 평균\n스케일 ≈ 1.6"]
+        HB["HuberLoss(δ=0.02)\nAR 회귀 × 5 horizons\n× REG_SCALE=50  →  ≈ 1.5"]
+        TOT["Total Loss\n= λ·CE + (1-λ)·Huber\nλ = 0.7\ngradient clip max_norm=1.0"]
+        CE & HB --> TOT
+    end
+
+    subgraph CALIB["보정 (학습 후)"]
+        TS["TemperatureScaling\nLBFGS → 최적 T\nlogits / T  →  softmax 보정"]
+    end
+
+    subgraph UNCERT["불확실성 추정 (추론)"]
+        MC["mc_forward(n=50)\nDropout 활성 상태 × 50회\n→ MCResult"]
+        ENT["예측 엔트로피\nH(p) = -Σ p·log(p)\n0 = 완전 확신\nlog(3)≈1.1 = 완전 불확실"]
+        STD["AR 표준편차\nstd_reg [N]\n에피스테믹 불확실성"]
+        MC --> ENT & STD
+    end
+
+    subgraph EVAL["평가 지표"]
+        ACC["Accuracy\ntop-1 클래스 일치율"]
+        CONF["Confidence\n평균 max softmax 확률\n0.33=무작위, 1.0=완전확신"]
+        MAEV["MAE(AR)\n평균 절대 AR 오차\n예: 0.012 = 1.2%"]
+        F2V["F2-score (β=2)\nrecall 4배 가중\n하방 리스크 누락 최소화"]
+    end
+
+    %% 데이터 흐름
+    X & EI --> L1
+    EA --> ENC1
+    ESCAL -->|"[E×1]"| L1
+
+    L3 --> C1 & R1
+    L3 --> C2 & R2
+    L3 --> C3 & R3
+    L3 --> H4 & H5
+
+    C1 & C2 & C3 & H4 & H5 --> CE
+    R1 & R2 & R3 & H4 & H5 --> HB
+    TOT -->|"학습 완료"| CALIB
+    CALIB -->|"보정 모델"| UNCERT
+    UNCERT --> ACC & CONF & MAEV & F2V
+
+    %% 어텐션 시각화 경로
+    ATT["AttentionWeights [1/2/3]\n공급사별 기여도 시각화\n어떤 공급사가 충격을 이끌었나"]
+    L1 & L2 & L3 -.->|"α [E, heads]"| ATT
+
+    %% 스타일
+    style INPUT  fill:#f1f5f9,stroke:#64748b
+    style ENC    fill:#fef9c3,stroke:#eab308
+    style BB     fill:#dcfce7,stroke:#22c55e
+    style HEADS  fill:#fce7f3,stroke:#ec4899
+    style H1     fill:#fdf2f8,stroke:#ec4899
+    style H2     fill:#fdf2f8,stroke:#ec4899
+    style H3     fill:#fdf2f8,stroke:#ec4899
+    style LOSS   fill:#fef3c7,stroke:#d97706
+    style CALIB  fill:#ede9fe,stroke:#7c3aed
+    style UNCERT fill:#f3e8ff,stroke:#a855f7
+    style EVAL   fill:#ecfdf5,stroke:#10b981
+    style ATT    fill:#e0f2fe,stroke:#0284c7

@@ -1,0 +1,18 @@
+{
+  "best_hp": {
+    "hidden_dim": 64,
+    "num_heads": 2,
+    "dropout": 0.2,
+    "entropy_reg_weight": 0.05,
+    "lr": 0.001
+  },
+  "val_mcc": 0.2533,
+  "val_auc": 0.5947,
+  "val_f1": 0.5333,
+  "active_nodes": 12,
+  "entropy_before": 2.4839,
+  "entropy_after": 2.4842,
+  "horizon": "CAR_60",
+  "best_K_label": 3.5,
+  "n_events": 265
+}

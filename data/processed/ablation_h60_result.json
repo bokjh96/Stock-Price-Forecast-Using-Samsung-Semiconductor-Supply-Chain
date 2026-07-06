@@ -1,0 +1,13 @@
+{
+  "val_mcc_fixed": 0.2533,
+  "val_auc_fixed": 0.5947,
+  "val_f1_fixed": 0.5333,
+  "val_mcc_noedge": 0.0245,
+  "val_auc_noedge": 0.6053,
+  "val_f1_noedge": 0.5385,
+  "delta_mcc": 0.2288,
+  "delta_auc": -0.0106,
+  "delta_f1": -0.0052,
+  "edge_contribution": "positive",
+  "horizon": "CAR_60"
+}

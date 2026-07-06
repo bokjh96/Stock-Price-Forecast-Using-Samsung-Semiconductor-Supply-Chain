@@ -1,0 +1,57 @@
+warning: `VIRTUAL_ENV=/Library/Frameworks/Python.framework/Versions/3.14` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+[07-GAT-DBG] 매크로 피처 수: feat=0, derived=2, 합계=2
+
+[07b] 데이터: 1436 이벤트  54 노드  2 매크로  Train=1033  Val=206
+[07b] baseline GAT (h5, default): F1=0.3234  AUC=0.5009
+
+============================================================
+[07b] config_A_conservative
+      lr=0.0001  hidden=64  heads=4  dropout=0.3  epochs=300
+============================================================
+[config_A_conservative ep   0] loss=1.1056  dist=[902, 66, 65]
+[config_A_conservative ep  50] loss=1.1046  dist=[894, 73, 66]
+[config_A_conservative ep 100] loss=1.1037  dist=[887, 80, 66]
+[config_A_conservative ep 150] loss=1.1030  dist=[882, 83, 68]
+[config_A_conservative ep 200] loss=1.1023  dist=[880, 80, 73]
+[config_A_conservative ep 250] loss=1.1017  dist=[879, 76, 78]
+[config_A_conservative ep 299] loss=1.1012  dist=[878, 73, 82]
+[config_A_conservative] F1=0.2730  W-F1=0.3612  AUC=0.5038
+[config_A_conservative] Active attention nodes: 2  top3=[1.0, 1.0, 0.0]
+
+============================================================
+[07b] config_B_aggressive
+      lr=0.005  hidden=128  heads=8  dropout=0.5  epochs=200
+============================================================
+[config_B_aggressive ep   0] loss=1.1019  dist=[899, 0, 134]
+[config_B_aggressive] Early stopping @ epoch 25
+[config_B_aggressive] F1=0.2837  W-F1=0.3452  AUC=0.4643
+[config_B_aggressive] Active attention nodes: 2  top3=[1.0, 1.0, 0.0]
+
+============================================================
+[07b] config_C_warm_restart
+      lr=0.001  hidden=96  heads=1  dropout=0.4  epochs=250
+      scheduler=CosineAnnealingWarmRestarts T_0=50
+============================================================
+[config_C_warm_restart ep   0] loss=1.1043  dist=[0, 2, 1031]
+[config_C_warm_restart ep  50] loss=1.1007  dist=[0, 0, 1033]
+[config_C_warm_restart ep 100] loss=1.0993  dist=[39, 0, 994]
+[config_C_warm_restart ep 150] loss=1.0988  dist=[126, 0, 907]
+[config_C_warm_restart ep 200] loss=1.0986  dist=[298, 0, 735]
+[config_C_warm_restart ep 249] loss=1.0986  dist=[433, 0, 600]
+[config_C_warm_restart] F1=0.2540  W-F1=0.3187  AUC=0.4655
+[config_C_warm_restart] Active attention nodes: 2  top3=[1.0, 1.0, 0.0]
+
+========================================================================
+[07b] HP Sweep 결과 (with-edge GAT 3종 vs baseline)
+========================================================================
+Config                        F1-macro       AUC      Δ F1  Active
+baseline (default)..........    0.3234    0.5009   ±0.0000       ?
+config_A_conservative           0.2730    0.5038   -0.0504       2
+config_B_aggressive             0.2837    0.4643   -0.0397       2
+config_C_warm_restart           0.2540    0.4655   -0.0694       2
+
+[07b] 최적 config: config_A_conservative
+      F1-macro: 0.2730   AUC: 0.5038
+[07b] 판정: 유의미한 개선 없음 — Path B (솔직한 발견) 권장
+[07b] gat_hp_sweep_result.json 저장 완료
+[07b] 완료 → data/processed/gat_hp_sweep_result.json 확인

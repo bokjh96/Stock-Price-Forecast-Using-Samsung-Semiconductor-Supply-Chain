@@ -1,0 +1,128 @@
+%% ============================================================
+%% CITRAS v3 — 전체 아키텍처 다이어그램
+%% 핵심 변경: 이중출력(분류+회귀), E07 엣지타입, SK하이닉스
+%% ============================================================
+
+flowchart TD
+
+    subgraph RAW["원본 데이터 (data/raw/)"]
+        NF_CSV["node_features_filled.csv\n일별 × 종목 피처\n(31개 기업 × 11 피처)"]
+        CAR_CSV["car_detailed.csv\n이벤트별 일별 AR\n(t+1~t+5 거래일)"]
+        EDGE_JSON["edge_features_final.json\nE01~E07 엣지 피처\n(46개 엣지)"]
+    end
+
+    subgraph PIPELINE["데이터 파이프라인"]
+        direction TB
+        FB["feature_builder.py\nbuild_snapshot(event_date)\n① t-1 스냅샷 필터 (leakage 방지)\n② Tier 오기입 수정 (config.TICKER_TO_TIER)\n③ z-score 정규화\n→ FeatureSnapshot [N × 11]"]
+        LB["label_builder.py\nbuild_labels(event_name, tickers)\n① AR → ar_to_class() 5단계 변환\n② 누락 ticker → class=2, AR=0.0\n→ IntensityLabels\n  .labels    [N × 5] int\n  .ar_values [N × 5] float"]
+        EB["edge_builder.py\nload_edges(path)\n→ list[EdgeRecord]\n  E01 spillover weight\n  E02 rel_sign (현재 항상 1.0 ⚠)\n  E04 cap_ratio\n  E06 rolling_corr_250\n  E07 edge_type 0=supply 1=compete"]
+    end
+
+    subgraph GRAPH["그래프 조립 _build_graph()"]
+        X["x [N × 11]\n노드 피처 텐서"]
+        EI["edge_index [2 × E]\nCOO 엣지 인덱스"]
+        EA["edge_attr [E × 5]\nE01~E07 텐서"]
+        YCLS["y [N × 5] long\n분류 레이블 (0-4)"]
+        YREG["y_reg [N × 5] float\n회귀 레이블 (AR 실수)"]
+    end
+
+    subgraph MODEL["CITRASGATModel v3"]
+        direction TB
+        ENC["EdgeEncoder\nLinear(5→16) → ELU → Linear(16→1)\n[E × 1] 스칼라 가중치"]
+
+        subgraph BACKBONE["GATBackbone (3 레이어)"]
+            L1["Layer 1\nGATConv(11→64, heads=4, concat)\nBatchNorm1d → ELU → Dropout(0.3)\n[N × 256] + AttentionWeights₁"]
+            L2["Layer 2\nGATConv(256→64, heads=4, concat)\nBatchNorm1d → ELU → Dropout(0.3)\n[N × 256] + AttentionWeights₂"]
+            L3["Layer 3\nGATConv(256→64, heads=1, avg)\nBatchNorm1d → ELU\n[N × 64] 노드 임베딩 + AttentionWeights₃"]
+            L1 --> L2 --> L3
+        end
+
+        subgraph HEADS["HorizonDualHead × 5"]
+            direction LR
+            H1["t+1\n분류: 64→32→5\n회귀: 64→16→1"]
+            H2["t+2\n분류: 64→32→5\n회귀: 64→16→1"]
+            H3["t+3\n분류: 64→32→5\n회귀: 64→16→1"]
+            H4["t+4\n분류: 64→32→5\n회귀: 64→16→1"]
+            H5["t+5\n분류: 64→32→5\n회귀: 64→16→1"]
+        end
+    end
+
+    subgraph LOSS["손실 함수 _combined_loss()"]
+        CE["CrossEntropyLoss\n× 5 horizons (평균)\n스케일 ≈ 1.6"]
+        HB["HuberLoss(delta=0.02)\n× 5 horizons × REG_SCALE=50\n스케일 ≈ 1.5 (조정 후)"]
+        TOTAL["Total = λ·CE + (1-λ)·Huber\nλ = 0.7 (기본값)\ngradient clipping max_norm=1.0"]
+        CE & HB --> TOTAL
+    end
+
+    subgraph TRAIN["학습 루프 run()"]
+        TR1["Train 1: 일본 수출규제\n2019-07-01\n소재 공급 차단"]
+        TR2["Train 2: 우크라이나 전쟁\n2022-02-24\n지정학 충격"]
+        OPTIM["Adam + CosineAnnealingWarmRestarts\nEarlyStopping(patience=30)\nBest checkpoint 저장"]
+        TR1 & TR2 --> OPTIM
+    end
+
+    subgraph EVAL["평가 _evaluate()"]
+        ACC["Accuracy\ntop-1 클래스 일치율"]
+        CONF["Confidence\n평균 max softmax 확률\n0.2=무작위, 1.0=완전확신"]
+        MAE["MAE(AR)\n회귀 헤드 평균 절대 오차\n단위: 소수 (예 0.012 = 1.2%)"]
+    end
+
+    subgraph TEST["테스트 (out-of-sample)"]
+        TS["엔캐리 급락\n2024-08-05\n환율·외국인 자금 이탈"]
+    end
+
+    subgraph OUTPUT["출력 TrainResult"]
+        OUT["기업 31개 × horizon 5개\n\n기업         t+1  t+2  t+3  t+4  t+5\nASML         ▼▼▼  ▼    ─    ▲    ▲\nSK하이닉스   ▼▼▼  ▼▼▼  ▼    ─    ▲\n솔브레인     ▼    ▼▼▼  ▼    ─    ─\n...\n\n+ 신뢰도(confidence) + AR 수치(mae)"]
+    end
+
+    %% 데이터 흐름
+    NF_CSV --> FB
+    CAR_CSV --> LB
+    EDGE_JSON --> EB
+
+    FB --> X
+    LB --> YCLS & YREG
+    EB --> EI & EA
+
+    X & EI & EA & YCLS & YREG --> GRAPH
+
+    EA --> ENC
+    ENC --> L1
+    X & EI --> L1
+    L3 --> H1 & H2 & H3 & H4 & H5
+
+    H1 & H2 & H3 & H4 & H5 --> CE
+    H1 & H2 & H3 & H4 & H5 --> HB
+    YCLS -.->|분류 레이블| CE
+    YREG -.->|회귀 레이블| HB
+
+    TOTAL --> OPTIM
+    TR1 & TR2 -.->|이벤트 그래프| GRAPH
+    TS -.->|테스트 그래프| EVAL
+    OPTIM -->|best checkpoint| EVAL
+    EVAL --> ACC & CONF & MAE
+    ACC & CONF & MAE --> OUT
+
+    %% 알려진 문제점 노드
+    WARN1{{"⚠ E02 항상 1.0\n변별력 없음"}}
+    WARN2{{"⚠ E01 전체 샘플 leakage\nas_of_date 로 부분 해결"}}
+    WARN3{{"⚠ BatchNorm N=26~30\n통계 불안정"}}
+    WARN4{{"⚠ 훈련 3 이벤트\n과적합 위험"}}
+
+    EA -.->|검토 필요| WARN1
+    ENC -.->|검토 필요| WARN2
+    L1 -.->|검토 필요| WARN3
+    OPTIM -.->|검토 필요| WARN4
+
+    %% 스타일
+    style RAW      fill:#f1f5f9,stroke:#64748b
+    style PIPELINE fill:#dbeafe,stroke:#3b82f6
+    style GRAPH    fill:#fef9c3,stroke:#eab308
+    style MODEL    fill:#dcfce7,stroke:#22c55e
+    style BACKBONE fill:#bbf7d0,stroke:#16a34a
+    style HEADS    fill:#fce7f3,stroke:#ec4899
+    style LOSS     fill:#fef3c7,stroke:#d97706
+    style TRAIN    fill:#e0e7ff,stroke:#6366f1
+    style EVAL     fill:#f3e8ff,stroke:#a855f7
+    style TEST     fill:#fee2e2,stroke:#ef4444
+    style OUTPUT   fill:#ecfdf5,stroke:#10b981

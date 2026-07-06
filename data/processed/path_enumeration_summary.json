@@ -1,0 +1,38 @@
+{
+  "n_paths_total": 186,
+  "n_t2_unique": 38,
+  "n_t1_unique": 12,
+  "n_hard_hard": 96,
+  "n_hard_relax": 0,
+  "n_hard_soft": 90,
+  "p_thresh_t2t1": 0.1,
+  "p_thresh_t1sam_hard": 0.1,
+  "p_thresh_t1sam_relax": 0.15,
+  "top5_paths": [
+    {
+      "path_id": "P049",
+      "path_label": "t2_083450 -> t1_102710 -> samsung",
+      "composite_weight": 1.0
+    },
+    {
+      "path_id": "P118",
+      "path_label": "t2_036200 -> t1_039030 -> samsung",
+      "composite_weight": 0.8921095564533683
+    },
+    {
+      "path_id": "P012",
+      "path_label": "t2_222800 -> t1_067310 -> samsung",
+      "composite_weight": 0.7730389592449917
+    },
+    {
+      "path_id": "P043",
+      "path_label": "t2_101490 -> t1_039030 -> samsung",
+      "composite_weight": 0.7537617355091626
+    },
+    {
+      "path_id": "P108",
+      "path_label": "t2_059090 -> t1_039030 -> samsung",
+      "composite_weight": 0.695177971118654
+    }
+  ]
+}

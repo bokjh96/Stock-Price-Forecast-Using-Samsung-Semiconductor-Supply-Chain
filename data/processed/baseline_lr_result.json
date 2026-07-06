@@ -1,0 +1,16 @@
+{
+  "model": "LogisticRegression",
+  "note": "그래프 없음 — Samsung 노드 피처 + Macro만 사용",
+  "feat_dim": 12,
+  "node_feat_dim": 4,
+  "macro_dim": 8,
+  "n_train": 145,
+  "n_val": 32,
+  "n_test": 69,
+  "val_auc": 0.4203,
+  "val_mcc": -0.1697,
+  "val_f1": 0.25,
+  "test_auc": 0.4338,
+  "test_mcc": -0.148,
+  "test_f1": 0.3636
+}

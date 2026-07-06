@@ -1,0 +1,72 @@
+flowchart TD
+    subgraph PHASE1["① 원시 데이터 수집 (data_collector.py)"]
+        A1["node_features_filled.csv\n(30개 종목 OHLCV + 파생 컬럼)"]
+        A2["pykrx\nKOSPI반도체 섹터 수익률"]
+        A3["yfinance\n^SOX / ^VIX / KRW=X / ^TNX"]
+        A4["수동 CSV\nDRAM 가격 · SEMI B/B비율"]
+        A5["DART API\n매출처별 현황 (삼성향 비율)"]
+        A1 & A2 & A3 & A4 & A5 --> B1["RawDataBundle\n(node_raw · macro · dram · semi_bb · sector)"]
+    end
+
+    subgraph PHASE2["② 노드 피처 빌딩 (feature_builder_v8.py)"]
+        B1 --> C1["15개 기본 피처\n(가격·기술·자금·산업·매크로)"]
+        C1 --> C2["3개 합성 지수\nKSM · SPI · FII"]
+        C2 --> C3["Z-Score 정규화\n(as_of_date 이전 60일 기준)"]
+        C3 --> D1["FeatureSnapshotV8\n(노드 × 18 피처 행렬)"]
+    end
+
+    subgraph PHASE3["③ 엣지 피처 빌딩 (edge_builder_v8.py)"]
+        A5 --> E1["sales_dep\nDART 삼성향 매출 의존도"]
+        B1 --> E2["corr_60d\n60일 롤링 상관계수\n(Granger p<0.05 AND |r|>0.4)"]
+        E1 & E2 --> D2["EdgeRecordV8 × 35\n(2개 피처: sales_dep · corr_60d)"]
+    end
+
+    subgraph PHASE4["④ 이벤트 감지 & 검증 (event_detector.py)"]
+        B1 --> F1["Type A\n삼성 AR > 1.5σ"]
+        B1 --> F2["Type B\nSOX Z > 2.0 또는 SPI 이상치"]
+        B1 --> F3["Type C\nFII > 2σ"]
+        F1 & F2 & F3 --> F4["중복 제거\n±5 거래일 윈도우"]
+        F4 --> F5["3중 통계 검증\nt-test · Wilcoxon · Placebo×1000"]
+        F5 --> F6["LOCK_TEST 분리\nTEST_CUTOFF=2024-01-01"]
+        F6 --> G1["TRAIN_EVENTS_V8\n(일본수출규제 · 우크라이나전쟁)"]
+        F6 --> G2["TEST_EVENT_V8\n(엔캐리급락) — 학습 중 완전 차단"]
+    end
+
+    subgraph PHASE5["⑤ 동적 레이블링 (event_detector.py)"]
+        D1 --> H1["τ(t) = k × vol_20d(t-1)\n변동성 적응형 임계값"]
+        G1 --> H1
+        H1 --> H2["IntensityLabels\n0=하락 / 1=보합 / 2=상승\n(t+1 ~ t+5 멀티호라이즌)"]
+    end
+
+    subgraph PHASE6["⑥ 멀티모델 학습 (trainer_v8.py)"]
+        D1 & D2 & H2 --> I1["PyG Data 그래프\n(30노드 × 18피처 + 35엣지 × 2피처)"]
+        I1 --> I2["2-Layer GAT\nEdgeEncoder → GATBackbone → HorizonDualHead"]
+        I2 --> I3["Temperature Scaling\n(Platt Scaling 신뢰도 보정)"]
+        I1 --> I4["LassoCV\n(y_reg 기반)"]
+        I1 --> I5["XGBoost + SHAP\n(y_cls 기반)"]
+    end
+
+    subgraph PHASE7["⑦ 피처 합의 & 평가"]
+        I2 --> J1["GAT Gradient×Input\nTop-K 피처"]
+        I4 --> J2["Lasso |계수| Top-K"]
+        I5 --> J3["XGBoost |SHAP| Top-K"]
+        J1 & J2 & J3 --> J4["Consensus Features\n2개 이상 모델 공통 등장"]
+        J4 --> K1["최종 평가\n(TEST_EVENT_V8 언락)"]
+        K1 --> K2["F2-Score · Accuracy\n신뢰도 · MAE"]
+    end
+
+    PHASE1 --> PHASE2
+    PHASE2 --> PHASE3
+    PHASE3 --> PHASE4
+    PHASE4 --> PHASE5
+    PHASE5 --> PHASE6
+    PHASE6 --> PHASE7
+
+    style PHASE1 fill:#E3F2FD,stroke:#1565C0
+    style PHASE2 fill:#E8F5E9,stroke:#2E7D32
+    style PHASE3 fill:#FFF3E0,stroke:#E65100
+    style PHASE4 fill:#FCE4EC,stroke:#880E4F
+    style PHASE5 fill:#F3E5F5,stroke:#4A148C
+    style PHASE6 fill:#E0F7FA,stroke:#006064
+    style PHASE7 fill:#FFFDE7,stroke:#F57F17
+    style G2 fill:#FFCDD2,stroke:#C62828,color:#B71C1C

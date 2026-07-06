@@ -1,0 +1,28 @@
+{
+  "split_mode": "posthbm",
+  "train_period": "2023-07-01 ~ 2024-07-01",
+  "test_period": "2024-07-01 ~",
+  "n_selected_paths": 10,
+  "n_paths_analyzed": 10,
+  "n_train": 45,
+  "n_test": 51,
+  "n_sig_train": 8,
+  "n_sig_test": 2,
+  "n_stable": 2,
+  "n_strong_stable": 0,
+  "n_decayed": 6,
+  "r2_test_insample": 0.2596,
+  "stable_paths": [
+    "P013_t2_131290_t1_045970",
+    "P108_t2_059090_t1_039030"
+  ],
+  "decayed_paths": [
+    "P024_t2_131290_t1_067310",
+    "P103_t2_232140_t1_200710",
+    "P151_t2_053610_t1_240810",
+    "P160_t2_144960_t1_033640",
+    "P176_t2_036810_t1_039030",
+    "P182_t2_002840_t1_102710"
+  ],
+  "p_sig_threshold": 0.05
+}

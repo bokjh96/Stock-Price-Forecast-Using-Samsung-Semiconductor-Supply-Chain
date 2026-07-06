@@ -1,0 +1,11 @@
+lag_days,path_count,bucket
+1,6,short_term
+2,15,short_term
+3,12,short_term
+4,3,middle
+5,6,middle
+6,4,middle
+7,2,middle
+8,10,middle
+9,4,middle
+10,23,medium_term

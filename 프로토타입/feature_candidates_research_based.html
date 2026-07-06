@@ -1,0 +1,274 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.wrap{padding:1.5rem 0;font-family:var(--font-sans)}
+.tab-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1.25rem}
+.tab{font-size:12px;padding:5px 14px;border-radius:99px;border:0.5px solid var(--color-border-secondary);background:var(--color-background-primary);color:var(--color-text-secondary);cursor:pointer;transition:all .15s;white-space:nowrap}
+.tab:hover{background:var(--color-background-secondary)}
+.tab.on{background:var(--color-background-info);color:var(--color-text-info);border-color:var(--color-border-info);font-weight:500}
+.panel{display:none}.panel.on{display:block}
+
+.fcard{border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-lg);background:var(--color-background-primary);overflow:hidden;margin-bottom:10px}
+.fcard-head{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-bottom:0.5px solid var(--color-border-tertiary)}
+.fnum{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0;margin-top:1px}
+.ftitle-wrap{flex:1}
+.ftitle{font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:3px}
+.fmeta{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:10px;padding:2px 8px;border-radius:99px;font-weight:500}
+.t-blue{background:var(--color-background-info);color:var(--color-text-info)}
+.t-green{background:var(--color-background-success);color:var(--color-text-success)}
+.t-amber{background:var(--color-background-warning);color:var(--color-text-warning)}
+.t-purple{background:#EDE9FE;color:#4C3FBC}
+.t-red{background:var(--color-background-error);color:var(--color-text-error)}
+.fcard-body{padding:14px 16px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.mc{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:10px 12px}
+.mc-label{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.04em;color:var(--color-text-tertiary);margin-bottom:4px}
+.mc-val{font-size:12px;color:var(--color-text-primary);line-height:1.55;white-space:pre-line}
+.note{padding:9px 12px;border-radius:var(--border-radius-md);border-left:3px solid;font-size:12px;line-height:1.6;color:var(--color-text-primary)}
+.n-i{background:var(--color-background-info);border-color:var(--color-border-info)}
+.n-w{background:var(--color-background-warning);border-color:var(--color-border-warning)}
+.n-ok{background:var(--color-background-success);border-color:var(--color-border-success)}
+.formula{background:var(--color-background-secondary);border-left:3px solid var(--color-border-info);border-radius:0 var(--border-radius-md) var(--border-radius-md) 0;padding:9px 13px;font-family:var(--font-mono);font-size:12px;color:var(--color-text-primary);line-height:1.7;white-space:pre-wrap;margin-bottom:10px}
+.sl{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.04em;color:var(--color-text-tertiary);margin:12px 0 6px}
+
+.summary-table{width:100%;border-collapse:collapse;font-size:12px}
+.summary-table th{background:var(--color-background-secondary);padding:8px 10px;text-align:left;font-weight:500;color:var(--color-text-secondary);border-bottom:0.5px solid var(--color-border-secondary)}
+.summary-table td{padding:8px 10px;border-bottom:0.5px solid var(--color-border-tertiary);color:var(--color-text-primary);vertical-align:top;line-height:1.5}
+.summary-table tr:last-child td{border-bottom:none}
+</style>
+
+<div class="wrap">
+<div class="tab-row" id="tabs"></div>
+<div id="pw"></div>
+</div>
+
+<script>
+const TABS=[
+  {id:'overview',label:'📋 전체 요약'},
+  {id:'g1',label:'① 가격·수익률'},
+  {id:'g2',label:'② 기술 지표'},
+  {id:'g3',label:'③ 수급 지표'},
+  {id:'g4',label:'④ 반도체 산업'},
+  {id:'g5',label:'⑤ 매크로'},
+  {id:'g6',label:'⑥ 파생 지수'},
+  {id:'g7',label:'⑦ 공급망 관계'},
+];
+
+const FEATURES={
+'overview':()=>`
+<table class="summary-table">
+<thead><tr><th>#</th><th>피처명</th><th>그룹</th><th>선행연구 근거</th><th>노드/엣지</th><th>우선순위</th></tr></thead>
+<tbody>
+${[
+['1','로그수익률 (t-1)','가격·수익률','Campbell et al.(1997) Market Model 표준 입력','노드','★★★'],
+['2','20일 변동성 (σ)','가격·수익률','Andersen et al. — 실현 변동성 클러스터링','노드','★★★'],
+['3','거래량 이상 비율','가격·수익률','Lo & Wang(2000) — 거래량은 정보 비대칭 프록시','노드','★★★'],
+['4','RSI (14일)','기술 지표','Jegadeesh & Titman(1993) 모멘텀 효과','노드','★★☆'],
+['5','MACD 신호선 차이','기술 지표','Fama(1965) 이후 기술 지표 실증 연구','노드','★★☆'],
+['6','볼린저 밴드 위치','기술 지표','평균 회귀 문헌 — 이탈=이상 신호','노드','★★☆'],
+['7','외국인 순매수 Z-score','수급 지표','Grinblatt & Han(2005) 스마트머니 선행성','노드','★★★'],
+['8','공매도 잔량 비율','수급 지표','Diether et al.(2002) 공매도 = 하락 선행 지표','노드','★★★'],
+['9','기관 순매수','수급 지표','Chordia & Subrahmanyam(2004) 기관 수급 영향','노드','★★☆'],
+['10','D램 현물가 변화율','반도체 산업','ScienceDirect ARIMAX 논문(2025) — D램가격 → 주가 선행','노드','★★★'],
+['11','KOSPI 반도체 업종지수','반도체 산업','산업 지수 = 섹터 공통 충격 통제','노드','★★★'],
+['12','반도체 장비수주 (SEMI)','반도체 산업','설비투자 선행 → 공급 확대 6~12개월 후 영향','노드','★★☆'],
+['13','원달러 환율 변화율','매크로','수출 기업 원화 환산 매출 직접 영향','노드','★★★'],
+['14','VIX 공포지수','매크로','Whaley(2000) — 전 세계 위험 회피 선행 지표','노드','★★★'],
+['15','미국 10년물 금리','매크로','성장주 할인율 → 반도체 밸류에이션 민감','노드','★★☆'],
+['16','KSM (한국형 반도체 모멘텀)','파생 지수','SOX + KOSPI반도체 + 환율 → 한국 특화 통합 지수','노드','★★★'],
+['17','SPI (공급망 압박 지수)','파생 지수','D램+낸드+웨이퍼+네온 → 원가 압박 통합','노드','★★★'],
+['18','FII (수급 불균형 지수)','파생 지수','외국인Z + 공매도 역부호 합산','노드','★★★'],
+['19','매출 의존도','공급망 관계','Kim & Wagner(2014) — 매출 집중도 = 리스크 민감도','엣지','★★★'],
+['20','Spillover 방향 (정·역방향)','공급망 관계','Diebold & Yilmaz(2012) GFEVD Spillover','엣지','★★★'],
+['21','Rolling 60일 상관계수','공급망 관계','Billio et al.(2012) 금융 연결성 측정','엣지','★★☆'],
+].map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b></td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td></tr>`).join('')}
+</tbody></table>`,
+
+'g1':()=>`
+${fcard('1','로그수익률 (t-1)',['★★★ 최우선','노드 피처','Market Model 표준'],{
+  formula:'log_ret(t-1) = ln(Close(t-1) / Close(t-2))\n→ 반드시 shift(1) 적용 — t 당일 사용 금지',
+  why:'Campbell, Lo & MacKinlay(1997) "The Econometrics of Financial Markets"에서 이벤트 스터디의 표준 입력 변수로 정립. 가격 수준이 아닌 로그수익률을 쓰는 이유는 ① 정규 분포에 가깝고 ② 복리 계산이 가능하며 ③ 단위 통일이 되기 때문. t-1을 쓰는 이유는 당일 정보를 사용하면 Data Leakage가 발생하기 때문.',
+  howuse:'직접 노드 피처로 입력. Market Model의 Rmt(시장 수익률)과 함께 AR 계산의 기초.',
+  caution:'당일(t) 수익률 사용 금지. 공휴일·거래정지일 결측치는 0으로 채우거나 해당 이벤트 제외.'
+})}
+${fcard('2','20일 변동성 σ(t-1)',['★★★ 최우선','노드 피처','동적 임계값 기반'],{
+  formula:'σ(t-1) = std(log_ret[t-21 : t-1])  ← 20 거래일 롤링\n→ 동적 임계값 τ(t) = k × σ(t-1) 의 핵심 재료',
+  why:'Andersen, Bollerslev et al.(2003) "Modeling and Forecasting Realized Volatility"에서 실현 변동성이 미래 변동성의 가장 강력한 예측 변수임을 실증. 또한 French, Schwert & Stambaugh(1987)는 변동성이 높을수록 위험 프리미엄이 커져 예상 수익률에 영향을 미친다고 보임. 이 프로젝트에서는 동적 임계값 τ(t)의 기준값으로 직접 사용.',
+  howuse:'① 노드 피처로 직접 입력 (리스크 강도 신호) ② τ(t) = k×σ(t-1) 공식에서 임계값 생성 ③ FII 지수 구성 요소',
+  caution:'20일 이하 구간(거래 초기)은 결측 → 최소 21 거래일 후부터 피처 생성 시작.'
+})}
+${fcard('3','거래량 이상 비율 (Volume Anomaly)',['★★★ 최우선','노드 피처','정보 비대칭 프록시'],{
+  formula:'vol_ratio(t-1) = Volume(t-1) / mean(Volume[t-21 : t-2])\n→ 1.0 = 평균, 2.0 = 평균 2배, < 0.5 = 비정상 감소',
+  why:'Lo & Wang(2000) "Trading Volume: Definitions, Data Analysis, and Implications of Portfolio Theory"에서 비정상 거래량은 정보 비대칭의 대리 변수임을 이론화. Blume, Easley & O\'Hara(1994)도 거래량이 가격 신호의 품질을 높임을 실증. 공급망 리스크 맥락에서는 이상 거래량이 내부 정보 거래 또는 외부 충격 선행 신호일 수 있음.',
+  howuse:'노드 피처로 입력. 이벤트 전후 비정상 거래량이 CAR과 상관되는지 Granger 검정.',
+  caution:'코스피 서킷브레이커, 시간외 대량 거래일은 이상치 처리 필요.'
+})}`,
+
+'g2':()=>`
+${fcard('4','RSI 14일 (Relative Strength Index)',['★★☆ 권장','노드 피처','모멘텀 효과'],{
+  formula:'RS = avg_gain_14d / avg_loss_14d\nRSI = 100 - (100 / (1 + RS))\n범위: 0~100 / 70 이상 = 과매수, 30 이하 = 과매도',
+  why:'Jegadeesh & Titman(1993) "Returns to Buying Winners and Selling Losers"에서 단기(3~12개월) 모멘텀 효과를 실증. RSI는 단기 모멘텀의 표준 기술 지표. GNN 기반 주가 예측 논문(Exploring GNN for Stock Market Predictions, 2019)에서도 RSI를 핵심 입력 피처로 사용. 과매수 구간 협력사는 삼성 충격 이후 되돌림 가능성이 높아 CAR 예측에 비선형 정보를 제공.',
+  howuse:'노드 피처로 입력. XGBoost SHAP 분석에서 비선형 중요도 포착 기대.',
+  caution:'RSI는 14일 후행 지표 — shift(1) 적용 시 실질적으로 15일 lag가 됨. 단기 노이즈에 민감하므로 단독 사용보다 조합 피처로 활용.'
+})}
+${fcard('5','MACD 신호선 차이 (MACD Histogram)',['★★☆ 권장','노드 피처','추세 전환 신호'],{
+  formula:'EMA_12 = 12일 지수이동평균\nEMA_26 = 26일 지수이동평균\nMACD = EMA_12 - EMA_26\nSignal = 9일 EMA(MACD)\nHistogram = MACD - Signal  ← 이것을 피처로 사용',
+  why:'Murphy(1999) "Technical Analysis of the Financial Markets"에서 MACD 히스토그램의 부호 전환이 추세 전환 선행 신호임을 정의. 학술적으로는 Brock, Lakonishok & LeBaron(1992)이 기술 지표의 예측력을 실증. MACD > 0 전환 = 단기 상승 모멘텀 시작, 반도체 협력사에서 삼성 충격 이후 MACD 전환 여부가 CAR 방향과 연관될 가능성.',
+  howuse:'노드 피처로 입력. RSI와 함께 비선형 모델(XGBoost)에서 조합 효과 기대.',
+  caution:'EMA는 초기 데이터에 민감. 2019년 이전 데이터가 충분히 있어야 2019년 초부터 안정적 계산 가능.'
+})}
+${fcard('6','볼린저 밴드 위치 (BB Position)',['★★☆ 권장','노드 피처','이상치 탐지'],{
+  formula:'MA_20 = 20일 단순이동평균\nBB_upper = MA_20 + 2σ\nBB_lower = MA_20 - 2σ\nBB_pos = (Close - BB_lower) / (BB_upper - BB_lower)\n→ 0~1 정규화 / 0.5 = 중간, >1 = 상단 돌파 (이상치)',
+  why:'Bollinger(2002) — 밴드 이탈은 통계적 이상 신호. 공급망 리스크 논문(Ivanov & Dolgui 2022)에서 극단적 가격 이탈이 공급망 교란 이후 나타남을 실증. BB_pos가 극단(0 또는 1 근처)일 때 이벤트가 발생하면 CAR 반응이 더 클 가능성.',
+  howuse:'노드 피처. 이벤트 발생 시점의 BB 위치를 컨텍스트 피처로 활용.',
+  caution:'BB_pos > 1 또는 < 0 가능 (밴드 이탈 시) — 클리핑 처리 필요.'
+})}`,
+
+'g3':()=>`
+${fcard('7','외국인 순매수 Z-score',['★★★ 최우선','노드 피처','스마트머니 선행성'],{
+  formula:'foreign_z(t-1) = (foreign_net(t-1) - mean_60d) / std_60d\n\nforeign_net = 외국인 순매수 금액 (KRX 제공)\nmean_60d, std_60d = 60 거래일 롤링 통계',
+  why:'Grinblatt & Han(2005) "Prospect Theory, Mental Accounting, and Momentum"에서 기관·외국인 투자자가 정보 우위를 갖고 선행 거래를 함을 실증. 한국 시장 특화 연구(2024 South Korea Stock Market 분석)에서 외국인 순매수가 KOSPI 반도체 주가의 선행 지표임이 확인됨. 특히 반도체 업사이클에서 외국인이 먼저 대형주를 매수하고 협력사는 뒤따라 오르는 패턴이 관찰됨.',
+  howuse:'노드 피처 + FII 지수 구성 요소. 이벤트 C(수급 이상치) t=0 정의에 직접 사용.',
+  caution:'금액 단위 그대로 쓰면 기업 규모 편향 → 반드시 Z-score 표준화. 시가총액 대비 비율로도 테스트.'
+})}
+${fcard('8','공매도 잔량 비율 (Short Interest Ratio)',['★★★ 최우선','노드 피처','하락 선행 신호'],{
+  formula:'short_ratio(t-1) = 공매도잔량(t-1) / 상장주식수\n또는\nshort_ratio(t-1) = 공매도거래량(t-1) / 전체거래량(t-1)',
+  why:'Diether, Malloy & Scherbina(2002) "Differences of Opinion and the Cross Section of Stock Returns"에서 공매도 증가가 향후 수익률 하락의 강력한 선행 지표임을 실증. Desai et al.(2002)도 공매도 잔량이 높은 주식이 유의미하게 낮은 수익률을 기록함을 확인. 공급망 리스크 맥락에서 협력사 공매도 급증은 수요 감소 또는 부도 위험 선행 신호일 수 있음.',
+  howuse:'노드 피처 + FII 지수에서 역부호(-1)로 합산. 공매도 ↑ = 하락 선행 = FII 감소.',
+  caution:'한국 공매도 금지 기간(2020.3~2021.5, 2023.11~2024.6) 구간 처리 필요 — 해당 기간 피처 0으로 대체 또는 더미 변수 추가.'
+})}
+${fcard('9','기관 순매수',['★★☆ 권장','노드 피처','수급 확인 보조'],{
+  formula:'inst_net(t-1) = 기관 순매수 금액 (KRX 기관 투자자 구분)\ninst_z(t-1) = (inst_net - mean_60d) / std_60d',
+  why:'Chordia & Subrahmanyam(2004) "Order Imbalance and Individual Stock Returns"에서 기관 수급 불균형이 단기 수익률에 유의미한 영향을 미침을 실증. 외국인과 기관이 같은 방향이면 신호 강도 증폭, 반대 방향이면 노이즈.',
+  howuse:'노드 피처. 외국인 Z와 방향 일치 여부를 교호 피처로 만들어 추가 테스트 가능.',
+  caution:'외국인·기관 순매수는 강한 다중공선성 가능 — VIF 확인 후 하나 제거 또는 PCA 결합.'
+})}`,
+
+'g4':()=>`
+${fcard('10','D램 현물가 변화율',['★★★ 최우선','노드 피처','수익성 직결 선행 지표'],{
+  formula:'dram_ret(t-1) = (DRAM_spot(t-1) - DRAM_spot(t-2)) / DRAM_spot(t-2)\n\n주간 데이터 → 거래일 기준 forward-fill\n출처: DRAMeXchange / TrendForce',
+  why:'ScienceDirect ARIMAX 논문(2025) "ARIMA-driven memory market insights"에서 D램 현물가가 삼성전자·SK하이닉스 주가의 핵심 선행 변수임을 실증. D램 가격 상승 → 삼성 매출 증가 기대 → 협력사 수주 증가 기대 → 협력사 주가 선행 반응의 인과 사슬이 존재. 특히 2025년 D램 가격 급등이 반도체 공급망 전체 주가를 견인한 실제 사례로 확인됨.',
+  howuse:'노드 피처 + SPI(공급망 압박 지수) 구성 요소 + 이벤트 B 정의 후보.',
+  caution:'주간 데이터를 일별로 forward-fill하면 정보 lag가 발생 — 발표 요일 기준으로 정렬 필요.'
+})}
+${fcard('11','KOSPI 반도체 업종지수 수익률',['★★★ 최우선','노드 피처','섹터 공통 충격 통제'],{
+  formula:'sector_ret(t-1) = ln(KOSPI_반도체(t-1) / KOSPI_반도체(t-2))\n\npykrx: stock.get_index_ohlcv_by_date("1호3")',
+  why:'Fama(1970) 효율적 시장 가설에서 산업 지수가 섹터 공통 충격을 반영함을 이론화. 개별 기업 수익률 = 섹터 공통 충격 + 기업 고유 충격 구조에서 KOSPI 반도체 업종 수익률은 삼성 충격과 구분되는 한국 반도체 섹터 공통 신호를 제공. Market Model에서 Rmt로 KOSPI를 쓰지만 섹터 수준 통제 변수로 추가하면 신호 순도 향상.',
+  howuse:'노드 피처 + KSM 지수 구성 요소. Market Model의 Rmt와 별도로 섹터 피처 추가.',
+  caution:'KOSPI 지수와 강한 상관 가능 — VIF 확인 필수. 독립적으로 유의하지 않으면 KSM에 통합.'
+})}
+${fcard('12','반도체 장비 수주 지수 (SEMI Book-to-Bill)',['★★☆ 권장','노드 피처','설비투자 선행 지표'],{
+  formula:'SEMI B/B Ratio = 월간 장비 수주액 / 월간 장비 출하액\n→ 1.0 이상 = 수주 > 출하 (수요 증가)\n월간 데이터 → forward-fill',
+  why:'SEMI(국제반도체장비재료협회) 공식 발표 지표. 반도체 장비 수주는 6~12개월 후 생산 능력 확장으로 이어지므로 중기 공급망 압박의 선행 지표. Tier 1 장비사(한미반도체, 원익IPS 등)의 수익성을 직접 예측하는 피처.',
+  howuse:'노드 피처 (월간 forward-fill). Tier 1 장비·소재사에 특히 중요한 피처 — Tier별 가중치 차별화 가능.',
+  caution:'월간 발표 주기 — 일별 변화 없이 평탄하여 Granger 검정에서 유의성 낮을 수 있음.'
+})}`,
+
+'g5':()=>`
+${fcard('13','원달러 환율 변화율',['★★★ 최우선','노드 피처','수출 기업 직접 영향'],{
+  formula:'fx_ret(t-1) = ln(USD_KRW(t-1) / USD_KRW(t-2))\n\n원화 강세(환율 하락) → 수출 기업 원화 매출 감소\n원화 약세(환율 상승) → 수출 기업 이익 증가',
+  why:'수출 비중이 높은 삼성전자와 협력사의 경우 환율이 실적에 직접 영향. Dominguez & Tesar(2006) "Exchange Rate Exposure"에서 수출 집중 기업의 주가가 환율 변화에 민감하게 반응함을 실증. SOX를 한국 시장에 맞게 조정할 때 환율 보정이 필수인 이유도 같은 맥락.',
+  howuse:'노드 피처 + KSM 지수 구성 요소(-1 부호: 원화 강세 = 음수 기여). 이벤트 정의 보조 변수.',
+  caution:'환율은 방향성이 중요 — 수준값(level)보다 변화율 사용. 원·엔 환율도 일본 반도체 장비 수입 비용에 영향하므로 추가 테스트 가능.'
+})}
+${fcard('14','VIX 공포지수',['★★★ 최우선','노드 피처','전 세계 위험 회피 선행'],{
+  formula:'VIX(t-1) = S&P500 내재 변동성 30일 예측치 (수준값 사용)\n\n20 이하 = 안정, 30 이상 = 공포, 40 이상 = 극단적 공포\n변화율보다 수준값을 피처로 사용 (threshold 효과)',
+  why:'Whaley(2000) "The Investor Fear Gauge"에서 VIX를 시장 공포 지수로 정의하고 VIX 상승이 글로벌 위험 회피 선행 신호임을 실증. 반도체 주식은 성장주 성격이 강해 VIX 상승 시 과도하게 하락하는 경향. 공급망 리스크 분석에서 VIX는 "공급망 충격이 글로벌 리스크 온/오프 국면에서 어떻게 다르게 전파되는가"를 통제하는 변수.',
+  howuse:'노드 피처. SCI(반도체 사이클 지수)와 함께 국면 분류 변수로 활용. 교호 항 (이벤트 × VIX 수준)으로도 테스트.',
+  caution:'VIX는 미국 시장 기준 — 한국 장 개장 전날 VIX 사용 (t-1 shift).'
+})}
+${fcard('15','미국 10년물 금리 (DGS10)',['★★☆ 권장','노드 피처','할인율 채널'],{
+  formula:'rate_level(t-1) = 10년물 국채 금리 수준 (%)\nrate_change(t-1) = rate_level(t-1) - rate_level(t-2)\n→ 둘 다 피처로 보존 (수준 + 변화량)',
+  why:'반도체 기업은 대규모 설비투자(CapEx)로 자금 조달 비용에 민감. Fama & French(1992)에서 금리 수준이 성장주 밸류에이션에 직접 영향. 금리 상승 → 미래 현금흐름 할인율 증가 → 고PER 반도체 기업 주가 하락 채널 존재. 2022~2023년 금리 인상기에 반도체 주가가 먼저 하락한 실제 사례.',
+  howuse:'노드 피처. SCI 지수와 함께 업황 국면 분류 보조 변수.',
+  caution:'금리는 서서히 변하므로 일별 변화량이 작음 — 수준값과 변화량을 모두 포함해 Granger 검정.'
+})}`,
+
+'g6':()=>`
+${fcard('16','KSM — 한국형 반도체 모멘텀 지수',['★★★ 최우선','노드 피처','SOX 한국 특화 대체'],{
+  formula:'KSM(t-1) = w₁·R_SOX(t-2) + w₂·R_KOSPI반도체(t-1) + w₃·ΔFX(t-1)\n\nR_SOX(t-2): SOX 이틀 전 수익률 (미국 → 한국 시차 보정)\nR_KOSPI반도체(t-1): KOSPI 반도체 업종 수익률\nΔFX(t-1): 원달러 환율 변화율 × (-1)\n\nw₁=0.3, w₂=0.5, w₃=0.2 (초기값 → Validation 최적화)',
+  why:'SOX를 그대로 쓰면 ① 1일 시차 ② 팹리스 포함 구조 차이 ③ 달러 기준으로 3가지 편향 발생. KSM은 한국 반도체 공급망에 맞게 세 신호를 가중 통합. 이 프로젝트 고유 파생 지수로 "우리는 SOX가 아닌 한국 특화 지수를 설계했다"는 차별성 포인트.',
+  howuse:'노드 피처 + 이벤트 B 정의 (|KSM_z| > 2σ). Granger 검정으로 SOX 단독 대비 유의성 비교.',
+  caution:'w 값은 임의 설정 금지 — Validation에서 협력사 CAR과의 상관 최대화로 그리드 서치.'
+})}
+${fcard('17','SPI — 공급망 압박 지수',['★★★ 최우선','노드 피처','원가 압박 통합 지수'],{
+  formula:'SPI(t-1) = w₁·Z(ΔDram) + w₂·Z(ΔNand) + w₃·Z(ΔWafer) + w₄·Z(ΔNeon)\n\nZ(): 각 항목 60일 롤링 Z-score 표준화\nΔDram: D램 현물가 주간 변화율\nΔNand: 낸드 현물가 주간 변화율\nΔWafer: 웨이퍼 가격 월간 변화율 (forward-fill)\nΔNeon: 네온 가스 가격 (분기, forward-fill)\n\nw₁=0.4, w₂=0.2, w₃=0.2, w₄=0.2 (초기값)',
+  why:'D램·낸드 가격은 삼성 매출의 직접 선행 지표 (ARIMAX 논문 2025). 웨이퍼·네온은 Tier 1·2 협력사의 원가 구조에 직접 영향. SPI가 높으면 공급 압박 → Bottom-up 경로 활성화, SPI가 낮으면 수요 약화 → 모든 Tier 하락 압력.',
+  howuse:'노드 피처 + 이벤트 B 후보. SPI 이상치 발생일을 t=0으로 정의하면 "소재 가격 충격이 협력사 주가에 미치는 영향"을 별도 검증 가능.',
+  caution:'네온·웨이퍼는 분기·월간 데이터 — forward-fill로 일별 변환 시 정보 lag 발생. Granger 검정에서 유의하지 않으면 제거.'
+})}
+${fcard('18','FII — 수급 불균형 지수',['★★★ 최우선','노드 피처','이벤트 C 정의'],{
+  formula:'FII(t-1) = Z(foreign_net(t-1)) + w·Z(short_ratio(t-1))·(-1)\n\nZ(foreign_net): 외국인 순매수 60일 Z-score\nZ(short_ratio): 공매도 잔량 60일 Z-score\n× (-1): 공매도 많을수록 FII 감소\n\nw=0.5 (초기값 → Validation 최적화)\n\nFII > 2σ 또는 < -2σ → 이벤트 C (수급 이상치)로 정의',
+  why:'Grinblatt & Han(2005) 외국인 선행성 + Diether et al.(2002) 공매도 하락 선행성을 결합. 두 신호를 반대 부호로 통합하면 "수급이 몰릴수록 양수, 공매도가 몰릴수록 음수"인 단일 지수가 됨. 한국 공매도 금지 기간에는 공매도 항 0으로 처리 후 더미 변수 추가.',
+  howuse:'노드 피처 + 이벤트 C 정의 기준. FII 이상치일을 t=0으로 정의하면 수급 충격의 공급망 전파 검증 가능.',
+  caution:'공매도 금지 기간(2020.3~2021.5, 2023.11~2024.6) 반드시 처리. 금지 기간 더미 = 1 피처 추가.'
+})}`,
+
+'g7':()=>`
+${fcard('19','삼성향 매출 의존도',['★★★ 최우선','엣지 피처','리스크 민감도 가중치'],{
+  formula:'sales_dep_i = 삼성향 매출액 / 기업 i 전체 매출액 (%)\n\n출처: DART 사업보고서 주요 매출처 항목\n분기 업데이트 → 일별 forward-fill\n엣지 가중치로 사용: 의존도 높을수록 Top-down 엣지 가중치 ↑',
+  why:'Kim & Wagner(2014) "Supply Chain Disruptions and Corporate Performance"에서 고객 매출 집중도(customer concentration)가 높을수록 수요 충격에 더 민감하게 반응함을 실증. 반도체 협력사의 삼성향 매출 비중이 높을수록 삼성 충격(Top-down)에 과민 반응하는 것이 이론적 예측. 엣지 가중치로 사용하면 GAT가 의존도에 비례해 Attention을 자동 조정.',
+  howuse:'엣지 피처 #1. Top-down 엣지의 핵심 가중치. 의존도 ≥ 10% → 엣지 포함 기준으로도 활용.',
+  caution:'DART 데이터는 매출처명 비공개인 경우 있음 → FactSet Revere 또는 Bloomberg Supply Chain 보완 사용.'
+})}
+${fcard('20','Spillover 방향 (GFEVD)',['★★★ 최우선','엣지 피처','인과 기반 영향력 강도'],{
+  formula:'Spillover(j→i) = GFEVD 행렬의 (j,i) 원소\n= "기업 j의 충격이 기업 i 변동을 설명하는 비율"\n\nTop-down 엣지 가중치: Spillover(삼성→i)\nBottom-up 엣지 가중치: Spillover(i→삼성)\n비대칭성: Spillover(삼성→i) - Spillover(i→삼성)',
+  why:'Diebold & Yilmaz(2012) "Better to Give than to Receive: Predictive Directional Measurement of Volatility Spillovers"에서 GFEVD 기반 방향성 Spillover 측정 방법을 정립. 이후 Billio et al.(2012)이 금융 네트워크 연결성 측정에 이 방법을 적용. 이 프로젝트에서는 VAR 모델 산출물을 엣지 피처로 재활용하여 파이프라인 내부 일관성 확보.',
+  howuse:'엣지 피처 #3(Top-down), #4(Bottom-up). GAT의 Attention이 Spillover 강도에 따라 가중치를 조정하도록 유도.',
+  caution:'Rolling 60일로 Spillover 재계산 시 계산 비용 높음 — 분기 1회 업데이트로 타협 가능.'
+})}
+${fcard('21','Rolling 60일 상관계수',['★★☆ 권장','엣지 피처','동조화 강도'],{
+  formula:'corr_ij(t-1) = pearsonr(ret_i[t-61:t-1], ret_j[t-61:t-1])\n\n엣지 채택 조건: corr_ij > 0.4 AND Granger 유의\n음의 상관(역방향 헤지 관계)은 별도 처리',
+  why:'Billio et al.(2012) "Econometric Measures of Connectedness and Systemic Risk"에서 롤링 상관계수가 금융 시스템 연결성의 기본 측정 수단임을 정립. Dynamic GNN 논문(2024)에서도 상관 기반 동적 그래프 구성이 정적 그래프 대비 성능 향상을 실증. 상관계수 > 0.4 기준은 Granger 검정과 이중 필터로 사용.',
+  howuse:'엣지 피처 #2 + 엣지 채택 2차 필터 (Granger 유의 AND 상관 > 0.4). Spillover와 함께 엣지 강도 결정.',
+  caution:'롤링 계산은 t-1 기준 (당일 데이터 포함 금지). 매우 높은 상관(>0.9)은 사실상 동일 기업 → 엣지 제거 또는 병합 검토.'
+})}`,
+};
+
+function fcard(num, title, tags, content){
+  const tagHTML=tags.map(t=>{
+    const c=t.startsWith('★')?'t-amber':t.includes('노드')?'t-blue':t.includes('엣지')?'t-green':t.includes('최우선')?'t-red':'t-purple';
+    return`<span class="tag ${c}">${t}</span>`;
+  }).join('');
+  return`<div class="fcard">
+    <div class="fcard-head">
+      <div class="fnum" style="background:var(--color-background-info);color:var(--color-text-info)">${num}</div>
+      <div class="ftitle-wrap">
+        <div class="ftitle">${title}</div>
+        <div class="fmeta">${tagHTML}</div>
+      </div>
+    </div>
+    <div class="fcard-body">
+      <div class="sl">수식</div>
+      <div class="formula">${content.formula}</div>
+      <div class="grid2">
+        <div class="mc"><div class="mc-label">왜 쓰는가 (선행연구)</div><div class="mc-val">${content.why}</div></div>
+        <div class="mc"><div class="mc-label">어떻게 사용하는가</div><div class="mc-val">${content.howuse}</div></div>
+      </div>
+      <div class="note n-w">⚠️ ${content.caution}</div>
+    </div>
+  </div>`;
+}
+
+const tabBar=document.getElementById('tabs');
+const pw=document.getElementById('pw');
+TABS.forEach((t,i)=>{
+  const btn=document.createElement('button');
+  btn.className='tab'+(i===0?' on':'');
+  btn.textContent=t.label;
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+    btn.classList.add('on');
+    document.getElementById('p-'+t.id).classList.add('on');
+  });
+  tabBar.appendChild(btn);
+  const p=document.createElement('div');
+  p.className='panel'+(i===0?' on':'');
+  p.id='p-'+t.id;
+  p.innerHTML=`<div>${FEATURES[t.id]()}</div>`;
+  pw.appendChild(p);
+});
+</script>

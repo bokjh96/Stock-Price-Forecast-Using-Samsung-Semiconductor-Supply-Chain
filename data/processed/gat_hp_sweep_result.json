@@ -1,0 +1,57 @@
+{
+  "best_config": "config_A_conservative",
+  "best_f1": 0.273,
+  "best_auc": 0.5038,
+  "baseline_f1": 0.3234,
+  "baseline_auc": 0.5009,
+  "all_results": {
+    "config_A_conservative": {
+      "F1-macro": 0.273,
+      "Weighted-F1": 0.3612,
+      "ROC-AUC": 0.5038,
+      "active_attn_nodes": 2,
+      "config": {
+        "lr": 0.0001,
+        "dropout": 0.3,
+        "hidden": 64.0,
+        "heads": 4.0,
+        "epochs": 300.0,
+        "patience": 20.0,
+        "weight_decay": 0.0005
+      }
+    },
+    "config_B_aggressive": {
+      "F1-macro": 0.2837,
+      "Weighted-F1": 0.3452,
+      "ROC-AUC": 0.4643,
+      "active_attn_nodes": 2,
+      "config": {
+        "lr": 0.005,
+        "dropout": 0.5,
+        "hidden": 128.0,
+        "heads": 8.0,
+        "epochs": 200.0,
+        "patience": 15.0,
+        "weight_decay": 0.0001
+      }
+    },
+    "config_C_warm_restart": {
+      "F1-macro": 0.254,
+      "Weighted-F1": 0.3187,
+      "ROC-AUC": 0.4655,
+      "active_attn_nodes": 2,
+      "config": {
+        "lr": 0.001,
+        "dropout": 0.4,
+        "hidden": 96.0,
+        "heads": 1.0,
+        "epochs": 250.0,
+        "patience": 25.0,
+        "weight_decay": 0.0005,
+        "T_0": 50.0
+      }
+    }
+  },
+  "verdict": "유의미한 개선 없음 — Path B (솔직한 발견) 권장",
+  "verdict_icon": "PATH_B"
+}

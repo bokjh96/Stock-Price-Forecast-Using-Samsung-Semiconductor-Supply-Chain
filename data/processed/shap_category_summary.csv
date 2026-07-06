@@ -1,0 +1,5 @@
+﻿category,label,mean_shap,total_shap,n_features,top_feature
+sdi,공급충격지수,0.042399,2.289536,54,sdi_079370
+ret,수익률,0.040427,1.657512,41,t1_067310
+spi,공급압력지수,0.047696,0.047696,1,spi
+macro,매크로,0.011509,0.011509,1,gsm

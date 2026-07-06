@@ -1,0 +1,85 @@
+%% ============================================================
+%% CITRAS GAT 모델 아키텍처
+%% ============================================================
+
+flowchart TD
+
+    subgraph INPUT["입력 데이터"]
+        NF["노드 피처 행렬\n30 × 9\n로그수익률·RSI·CVaR 등"]
+        EI["엣지 인덱스\n2 × 35\nCOO 형식 공급망 연결"]
+        EA["엣지 피처 행렬\n35 × 4\nSpillover·상관계수 등"]
+    end
+
+    subgraph ENCODER["엣지 인코더"]
+        ENC["Linear(4→16) → ELU\nLinear(16→1)\n→ 스칼라 가중치 35 × 1"]
+    end
+
+    subgraph GAT1["GAT Layer 1"]
+        G1["GATConv\nin=9, out=64, heads=4\n→ concat → 256차원\nBatchNorm → ELU → Dropout(0.3)"]
+    end
+
+    subgraph GAT2["GAT Layer 2"]
+        G2["GATConv\nin=256, out=64, heads=4\n→ concat → 256차원\nBatchNorm → ELU → Dropout(0.3)"]
+    end
+
+    subgraph GAT3["GAT Layer 3 (최종 임베딩)"]
+        G3["GATConv\nin=256, out=64, heads=1\n→ average → 64차원\nBatchNorm → ELU"]
+        AW["Attention Weight 저장\n(시각화용 — 핵심 협력사 순위)"]
+    end
+
+    subgraph HEADS["이중 출력 헤드"]
+        CLF["분류 헤드\nLinear(64→32) → ELU → Dropout\nLinear(32→1)\n→ 리스크 전파 확률 0~1\n30개 기업 각각"]
+        REG["회귀 헤드\nLinear(64→32) → ELU → Dropout\nLinear(32→1)\n→ CAR 예측값 (%)"]
+    end
+
+    subgraph LOSS["손실 함수 (v4)"]
+        L1["삼성전자 CAR MSE\n× 2.0"]
+        L2["전체기업 가중 MSE\n× 1.5\n|CAR| 클수록 가중치 ↑ (최대 5배)"]
+        L3["분류 BCE\n× 0.1"]
+        LT["Total Loss\n= 2.0·L_samsung + 1.5·L_weighted + 0.1·L_clf"]
+    end
+
+    subgraph ENSEMBLE["앙상블 전략"]
+        EV1["모델 A\n일본 수출규제 학습"]
+        EV2["모델 B\n우크라이나 전쟁 학습"]
+        EV3["모델 C\n엔캐리 급락 학습"]
+        AVG["예측 평균\n앙상블 CAR"]
+        JUDGE{"CAR < -3%?"}
+        RISK["⚠ Risk"]
+        NORM["✅ Normal"]
+    end
+
+    %% 흐름 연결
+    NF & EI & EA --> ENCODER
+    EA --> ENC
+    NF & EI --> GAT1
+    ENC --> GAT1
+    G1 --> GAT2
+    ENC --> GAT2
+    G2 --> GAT3
+    ENC --> GAT3
+    G3 --> AW
+    G3 --> CLF
+    G3 --> REG
+
+    CLF --> L3
+    REG --> L1
+    REG --> L2
+    L1 & L2 & L3 --> LT
+    LT --> EV1 & EV2 & EV3
+    EV1 & EV2 & EV3 --> AVG
+    AVG --> JUDGE
+    JUDGE -->|Yes| RISK
+    JUDGE -->|No| NORM
+
+    %% 스타일
+    style INPUT   fill:#dbeafe,stroke:#3b82f6
+    style ENCODER fill:#e0e7ff,stroke:#6366f1
+    style GAT1    fill:#dcfce7,stroke:#22c55e
+    style GAT2    fill:#dcfce7,stroke:#22c55e
+    style GAT3    fill:#dcfce7,stroke:#22c55e
+    style HEADS   fill:#fce7f3,stroke:#ec4899
+    style LOSS    fill:#fef9c3,stroke:#eab308
+    style ENSEMBLE fill:#f3e8ff,stroke:#a855f7
+    style RISK    fill:#ef4444,color:#fff,stroke:#b91c1c
+    style NORM    fill:#22c55e,color:#fff,stroke:#15803d

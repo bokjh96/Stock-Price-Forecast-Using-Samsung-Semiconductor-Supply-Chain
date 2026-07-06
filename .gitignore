@@ -1,0 +1,21 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# OS-generated junk
+.DS_Store
+
+# Archives (large binaries — kept out of the repo)
+*.zip
+
+# Secrets / local environment
+.env
+*.env
+!.env.example

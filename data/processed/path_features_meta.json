@@ -1,0 +1,11 @@
+{
+  "feature_definition": "T2_ret[t-lag_T2T1] * T1_ret[t-lag_T1Sam] * composite_weight",
+  "anchor": "samsung",
+  "soft_lag_t1": 5,
+  "min_lag": 1,
+  "n_events": 265,
+  "n_paths_final": 164,
+  "n_paths_initial": 186,
+  "leakage_check": "min_lag=1 >= 1 (PASS)",
+  "nan_mean": 0.030280717901518636
+}

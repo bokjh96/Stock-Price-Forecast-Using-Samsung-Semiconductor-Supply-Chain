@@ -1,0 +1,108 @@
+%% ============================================================
+%% CITRAS v4 — 6단계 파이프라인 전체 흐름
+%% Step 0: 서브그래프 분리
+%% Step 1: CAR 신호 검증
+%% Step 2: 동적 레이블링
+%% Step 3: 인과성 기반 그래프
+%% Step 4: GAT 학습 → 제로샷
+%% Step 5: MC Dropout + F2-score
+%% ============================================================
+
+flowchart TD
+
+    subgraph S0["Step 0 — 서브그래프 분리 (data leakage 차단)"]
+        direction LR
+        SAM["삼성 서브그래프\n005930 + 29개 공급사\n= 30개 노드\n학습 전용"]
+        SKH["SK하이닉스 서브그래프\n000660 + 공급사 9개 + 삼성(경쟁)\n= 11개 노드\n제로샷 테스트 전용"]
+        SAM -.-|"⚠ 학습/테스트 완전 분리"| SKH
+    end
+
+    subgraph S1["Step 1 — CAR 신호 검증 (이벤트 선별)"]
+        direction TB
+        CAR_TEST["이벤트 t=0 기준\n공급망 종목 t+1~t+5 AR 측정"]
+        CASCADE["Cascade 검증\nTier1 → Tier2 순차 반응 확인\n통계적 유의성 t-test"]
+        KEEP["유의미한 이벤트만 학습에 포함\n일본 수출규제 / 우크라이나 전쟁 ✓\n엔캐리 급락 → out-of-sample"]
+        CAR_TEST --> CASCADE --> KEEP
+    end
+
+    subgraph S2["Step 2 — 동적 레이블링 τ(t) = k × σ(t)"]
+        direction TB
+        SIGMA["σ(t): 이벤트 전 20일\n시장 수익률 표준편차"]
+        TAU["τ(t) = k × σ(t)\n기본값 k=1.0\n고변동성 → 넓은 보합 구간\n저변동성 → 좁은 구간"]
+        CLS["AR < -τ  → 하락 (0)\n-τ ≤ AR ≤ +τ → 보합 (1)\nAR > +τ  → 상승 (2)"]
+        SIGMA --> TAU --> CLS
+    end
+
+    subgraph S3["Step 3 — 인과성 기반 그래프 구성"]
+        direction TB
+        GRANGER["Granger 인과성 검정\n(계획됨 — per-event rolling window)\n귀무: '공급사 수익률이 삼성을 Granger-cause 하지 않는다'"]
+        BH["Benjamini-Hochberg FDR 보정\nα=0.05 수준 다중검정 교정\n거짓 엣지 제거"]
+        TOPDOWN["Top-down 엣지 (발주 방향)\nTier0 → Tier1 → Tier2\n삼성의 공급 압력 전파"]
+        BOTTOMUP["Bottom-up 엣지 (리스크 방향)\nTier2 → Tier1 → Tier0\n소재 부족 → 완성품 차질"]
+        GRANGER --> BH --> TOPDOWN & BOTTOMUP
+    end
+
+    subgraph S4["Step 4 — GAT 학습 (삼성 서브그래프) → 제로샷 (SK하이닉스)"]
+        direction TB
+        TRAIN19["Train: 일본 수출규제\n2019-07-01\n삼성 30-node 그래프"]
+        TRAIN22["Train: 우크라이나 전쟁\n2022-02-24\n삼성 30-node 그래프"]
+        GAT["CITRASGATModel v3\nGATBackbone × 3 레이어\nHorizonDualHead × 5 (t+1~t+5)\nλ·CE + (1-λ)·Huber 손실"]
+        ZEROSHOT["제로샷: 엔캐리 급락\n2024-08-05\nSK하이닉스 11-node 그래프\n학습에 미포함 노드 조합"]
+        TRAIN19 & TRAIN22 --> GAT --> ZEROSHOT
+    end
+
+    subgraph S5["Step 5 — 불확실성 필터링 → F2-score 평가"]
+        direction TB
+        MCDROP["MC Dropout\nn=50 stochastic forward pass\n예측 엔트로피 H(p) = -Σp·log(p)"]
+        TEMPSCALE["Temperature Scaling\nT 보정으로 softmax 과신뢰 교정\nin-sample 보정 (학습 그래프)"]
+        CONFFILTER["확신도 필터\nH(p) < θ 인 노드만 최종 예측\n고불확실 노드 → '판단 보류'"]
+        F2["Macro F2-score (β=2)\nrecall 가중 4배\n하방 리스크 누락 최소화"]
+        MCDROP --> TEMPSCALE --> CONFFILTER --> F2
+    end
+
+    %% 단계 간 연결
+    S0 --> S1
+    S1 --> S2
+    S2 --> S3
+    S3 --> S4
+    S4 --> S5
+
+    %% 데이터 흐름
+    RAW["node_features_filled.csv\ncar_detailed.csv\nedge_features_final.json"]
+    RAW -->|"build_snapshot()"| S0
+    RAW -->|"build_labels(market_vol)"| S2
+
+    OUT["TrainResult\n  test_accuracy / test_f2\n  zeroshot_accuracy / zeroshot_f2\n  temperature (T 보정값)\n  mc_entropy (불확실성)"]
+    S5 --> OUT
+
+    %% 미구현 항목 표시
+    PENDING1{{"계획됨 — Step 3\nGranger 인과성 엣지\n데이터: rolling 250일 수익률 필요"}}
+    PENDING2{{"계획됨 — Step 1\nCAR Cascade t-test\n현재: AR 데이터 확인 후 구현"}}
+    S3 -.->|"stub"| PENDING1
+    S1 -.->|"stub"| PENDING2
+
+    %% 구현 완료 표시
+    DONE1(["✓ 구현 완료 — Step 0\nSAMSUNG_SUBGRAPH / SKHYNIX_SUBGRAPH"])
+    DONE2(["✓ 구현 완료 — Step 2\nbuild_labels(market_vol, threshold_k)"])
+    DONE3(["✓ 구현 완료 — Step 4\n_filter_subgraph() + zero-shot _evaluate()"])
+    DONE4(["✓ 구현 완료 — Step 5\nMCResult + TemperatureScaling + _f2_score()"])
+    S0 -.-> DONE1
+    S2 -.-> DONE2
+    S4 -.-> DONE3
+    S5 -.-> DONE4
+
+    %% 스타일
+    style S0 fill:#dbeafe,stroke:#3b82f6
+    style S1 fill:#fef9c3,stroke:#eab308
+    style S2 fill:#dcfce7,stroke:#22c55e
+    style S3 fill:#fce7f3,stroke:#ec4899
+    style S4 fill:#e0e7ff,stroke:#6366f1
+    style S5 fill:#f3e8ff,stroke:#a855f7
+    style RAW fill:#f1f5f9,stroke:#64748b
+    style OUT fill:#ecfdf5,stroke:#10b981
+    style PENDING1 fill:#fee2e2,stroke:#ef4444
+    style PENDING2 fill:#fee2e2,stroke:#ef4444
+    style DONE1 fill:#bbf7d0,stroke:#16a34a
+    style DONE2 fill:#bbf7d0,stroke:#16a34a
+    style DONE3 fill:#bbf7d0,stroke:#16a34a
+    style DONE4 fill:#bbf7d0,stroke:#16a34a

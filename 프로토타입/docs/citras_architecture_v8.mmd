@@ -1,0 +1,74 @@
+flowchart TD
+    subgraph INPUT["입력 레이어"]
+        N["노드 피처\n30노드 × 18차원\n[log_ret, vol_20d, vol_ratio,\nRSI_14, MACD_hist, BB_pos,\nforeign_z, inst_z, short_ratio,\ndram_ret, sector_ret, semi_bb,\nfx_ret, VIX_level, rate_level,\nKSM, SPI, FII]"]
+        E["엣지 피처\n35엣지 × 2차원\n[sales_dep, corr_60d]"]
+    end
+
+    subgraph EDGE_ENC["EdgeEncoder (MLP)"]
+        EE1["Linear(2 → 16) + ReLU"]
+        EE2["Linear(16 → 16)"]
+        EE1 --> EE2
+    end
+
+    subgraph GAT1["GATLayer 1"]
+        G1H["Multi-Head Attention\n(heads=4, hidden=64)\n엣지 임베딩을 어텐션 가중치에 주입"]
+        G1D["Dropout + ELU"]
+        G1H --> G1D
+    end
+
+    subgraph GAT2["GATLayer 2"]
+        G2H["Multi-Head Attention\n(heads=1, hidden=64)\n피처 집계 완료"]
+        G2D["Dropout + ELU"]
+        G2H --> G2D
+    end
+
+    subgraph HEAD["HorizonDualHead (멀티호라이즌)"]
+        direction LR
+        H1["t+1 헤드\nLinear → 3-class + AR"]
+        H2["t+2 헤드\nLinear → 3-class + AR"]
+        H3["t+3 헤드\nLinear → 3-class + AR"]
+        H4["t+4 헤드\nLinear → 3-class + AR"]
+        H5["t+5 헤드\nLinear → 3-class + AR"]
+    end
+
+    subgraph LOSS["손실 함수"]
+        L1["CrossEntropyLoss\n(분류: 하락·보합·상승)"]
+        L2["MSELoss\n(AR 회귀)"]
+        L3["Total = α·CE + (1-α)·MSE\nα=0.7"]
+    end
+
+    subgraph CALIB["신뢰도 보정"]
+        T1["Temperature Scaling\n(Platt Scaling)\nlogits / T → softmax"]
+    end
+
+    subgraph EXPLAIN["피처 중요도 (추론)"]
+        FI["Gradient × Input\n(노드별 18피처 중요도)"]
+    end
+
+    subgraph OUTPUT["최종 출력"]
+        O1["분류 확률\n[P(하락), P(보합), P(상승)]"]
+        O2["AR 예측값\n(t+1 ~ t+5)"]
+        O3["신뢰도 보정 확률\n(Temperature Scaled)"]
+    end
+
+    N --> GAT1
+    E --> EDGE_ENC --> GAT1
+    GAT1 --> GAT2
+    GAT2 --> HEAD
+    HEAD --> H1 & H2 & H3 & H4 & H5
+    H1 & H2 & H3 & H4 & H5 --> LOSS
+    H1 --> CALIB
+    CALIB --> O3
+    H1 --> O1
+    H1 --> O2
+    GAT2 --> FI
+
+    style INPUT fill:#E3F2FD,stroke:#1565C0
+    style EDGE_ENC fill:#FFF3E0,stroke:#E65100
+    style GAT1 fill:#E8F5E9,stroke:#2E7D32
+    style GAT2 fill:#E8F5E9,stroke:#2E7D32
+    style HEAD fill:#F3E5F5,stroke:#4A148C
+    style LOSS fill:#FCE4EC,stroke:#880E4F
+    style CALIB fill:#E0F7FA,stroke:#006064
+    style EXPLAIN fill:#FFFDE7,stroke:#F57F17
+    style OUTPUT fill:#F9FBE7,stroke:#33691E

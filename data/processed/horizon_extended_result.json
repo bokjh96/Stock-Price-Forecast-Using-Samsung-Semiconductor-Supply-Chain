@@ -1,0 +1,26 @@
+{
+  "results": {
+    "5": {
+      "gat_f1": 0.2737,
+      "gat_auc": 0.5041,
+      "noedge_f1": 0.3007,
+      "edge_contribution": -0.027
+    },
+    "20": {
+      "gat_f1": 0.1273,
+      "gat_auc": 0.4738,
+      "noedge_f1": 0.3907,
+      "edge_contribution": -0.2634
+    },
+    "60": {
+      "gat_f1": 0.3131,
+      "gat_auc": 0.4633,
+      "noedge_f1": 0.2426,
+      "edge_contribution": 0.0705
+    }
+  },
+  "best_horizon_for_edge": 60,
+  "h60_edge_contribution": 0.0705,
+  "h5_edge_contribution": -0.027,
+  "verdict": "✅ 장기 공급망 신호 존재 → Path A 전환 가능"
+}

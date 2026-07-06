@@ -1,0 +1,78 @@
+# ============================================================
+# experiment_config.yaml
+# 사전 등록된 실험 설정 — 결과 확인 전 고정 (Data Snooping 방지)
+# 최초 작성: 2026-05-04
+# 수정: 2026-05-05 (CITRAS-REMEDY-202605 Phase 2~3 반영)
+# ============================================================
+
+# ─── 데이터 분할 (TASK 01) ───────────────────────────────────
+data_splits:
+  train_end: "2023-01-01"    # Train: 2019 ~ 2022
+  val_end:   "2024-01-01"    # Val:   2023        (HP 탐색 / 조기종료 전용)
+  test_end:  "2026-01-01"    # Test:  2024 ~ 2025 (봉인, 최종 1회만 개봉)
+
+# ─── 핵심 모델 설정 (고정, 변경 금지) ────────────────────────
+model:
+  car_horizon:    60          # 공급망 시차 ~60거래일 (H1 검증 완료)
+  k_threshold:    2.0         # 이벤트 임계값 (도메인 사전 지식 기반)
+  edge_type:      hard_only   # Granger 검증 통과 엣지만 사용
+  node_feat_dim:  4           # ret / vol / vol_std / SDI
+  macro_dim:      8           # Phase 1.2: sox/kospi_semi 제거 → 10D → 8D
+  attn_temp:      0.5         # Attention 온도 파라미터
+
+# ─── Granger 설정 (Phase 3.2: BH_ALPHA 0.10→0.05 강화) ──────
+granger:
+  max_lag:    10
+  bh_alpha:   0.05            # Phase 3.2: 통계적으로 유의한 엣지만 사용
+  train_only: true            # 반드시 Train 기간 데이터만 사용 (누수 방지)
+
+# ─── HP 탐색 그리드 (Phase 2.1: 144조합 → 16조합 축소) ────────
+# Phase 3.1 신규 아키텍처(aug_node_dim=12) 최소 용량 고려 → 16~32
+# entropy_reg_weight=0 포함: 그래프 경유 강제 후 entropy reg 불필요 검증
+# 2×1×2×2×2×1 = 16 조합
+hp_grid:
+  hidden_dim:          [16, 32]
+  num_heads:           [2]
+  dropout:             [0.3, 0.5]
+  entropy_reg_weight:  [0.0, 0.01]
+  lr:                  [0.001, 0.005]
+  attn_temp:           [0.5]
+
+# ─── 사전 등록 Best HP (Walk-forward 고정 사용) ──────────────
+# Phase 3.4: Walk-forward와 메인 모델 HP 통일
+# 주의: 23_gat_with_macro_context.py 실행 후 gat_macro_result.json의
+#       best_hp가 자동으로 Walk-forward에 적용됨 (08_walk_forward_cv.py 참조)
+best_hp:
+  hidden_dim:          32
+  num_heads:           2
+  dropout:             0.3
+  entropy_reg_weight:  0.0
+  lr:                  0.001
+  attn_temp:           0.5
+
+# ─── Walk-forward CV Fold 정의 (TASK 02) ─────────────────────
+# Expanding Window: 각 Fold마다 Granger 엣지 재계산
+walk_forward:
+  folds:
+    - fold:      1
+      train_end: "2021-01-01"   # Train: 2019~2020
+      val_end:   "2022-01-01"   # Val:   2021
+    - fold:      2
+      train_end: "2022-01-01"   # Train: 2019~2021
+      val_end:   "2023-01-01"   # Val:   2022
+    - fold:      3
+      train_end: "2023-01-01"   # Train: 2019~2022
+      val_end:   "2024-01-01"   # Val:   2023
+    - fold:      4
+      train_end: "2024-01-01"   # Train: 2019~2023
+      val_end:   "2025-01-01"   # Val:   2024
+
+# ─── KPI 임계값 ──────────────────────────────────────────────
+kpi:
+  auc_min:              0.60
+  mcc_min:              0.10
+  delta_mcc_positive:   true
+  peer_dauc_max:        0.03
+  active_nodes_min:     10
+  robustness_ratio_min: 0.50
+  wilcoxon_p_threshold: 0.05

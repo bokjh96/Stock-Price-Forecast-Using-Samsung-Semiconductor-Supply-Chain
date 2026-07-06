@@ -1,0 +1,35 @@
+{
+  "reference_model": "GAT-Macro (h60)",
+  "reference_script": "23_gat_with_macro_context.py",
+  "car_horizon": "CAR_60",
+  "node_feat_dim": 4,
+  "macro_dim": 10,
+  "positive_delta_ratio": 0.381,
+  "n_positive": 8,
+  "n_total": 21,
+  "mean_delta_mcc": -0.0441,
+  "std_delta_mcc": 0.146,
+  "mean_active_nodes": 12.0,
+  "kpi6_active_ge10": true,
+  "k_sensitivity": {
+    "1.5": -0.0278,
+    "2.0": -0.0609,
+    "2.5": -0.1345,
+    "3.0": -0.1094,
+    "3.5": 0.0446,
+    "4.0": -0.0613,
+    "4.5": 0.0404
+  },
+  "split_sensitivity": {
+    "(0.6,0.2)": -0.0434,
+    "(0.7,0.15)": -0.1168,
+    "(0.75,0.125)": 0.0279
+  },
+  "wilcoxon": {
+    "statistic": 60.0,
+    "p_value": 0.920505,
+    "significant": false,
+    "median_delta": -0.0515,
+    "note": "엣지 기여 유의하지 않음"
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "optimal_k": 0.5,
+  "label_dist": {
+    "0": 79,
+    "1": 207,
+    "2": 69
+  },
+  "best": {
+    "k": 0.5,
+    "n_events": 355,
+    "non_neutral_ratio": 0.4169,
+    "label_dist": {
+      "1": 0.5831,
+      "0": 0.2225,
+      "2": 0.1944
+    },
+    "f1_macro": 0.2465,
+    "roc_auc": 0.47,
+    "roc_auc_eff": 0.53,
+    "balance_score": 0.8805,
+    "score": 0.515
+  },
+  "all_results": [
+    {
+      "k": 0.5,
+      "n_events": 355,
+      "non_neutral_ratio": 0.4169,
+      "label_dist": {
+        "1": 0.5831,
+        "0": 0.2225,
+        "2": 0.1944
+      },
+      "f1_macro": 0.2465,
+      "roc_auc": 0.47,
+      "roc_auc_eff": 0.53,
+      "balance_score": 0.8805,
+      "score": 0.515
+    },
+    {
+      "k": 0.75,
+      "n_events": 355,
+      "non_neutral_ratio": 0.4169,
+      "label_dist": {
+        "1": 0.5831,
+        "0": 0.2225,
+        "2": 0.1944
+      },
+      "f1_macro": 0.2465,
+      "roc_auc": 0.47,
+      "roc_auc_eff": 0.53,
+      "balance_score": 0.8805,
+      "score": 0.515
+    },
+    {
+      "k": 1.0,
+      "n_events": 355,
+      "non_neutral_ratio": 0.4169,
+      "label_dist": {
+        "1": 0.5831,
+        "0": 0.2225,
+        "2": 0.1944
+      },
+      "f1_macro": 0.2465,
+      "roc_auc": 0.47,
+      "roc_auc_eff": 0.53,
+      "balance_score": 0.8805,
+      "score": 0.515
+    },
+    {
+      "k": 1.25,
+      "n_events": 355,
+      "non_neutral_ratio": 0.4254,
+      "label_dist": {
+        "1": 0.5746,
+        "0": 0.231,
+        "2": 0.1944
+      },
+      "f1_macro": 0.213,
+      "roc_auc": 0.5316,
+      "roc_auc_eff": 0.5316,
+      "balance_score": 0.8877,
+      "score": 0.5072
+    },
+    {
+      "k": 1.5,
+      "n_events": 355,
+      "non_neutral_ratio": 0.4254,
+      "label_dist": {
+        "1": 0.5746,
+        "0": 0.231,
+        "2": 0.1944
+      },
+      "f1_macro": 0.2192,
+      "roc_auc": 0.4967,
+      "roc_auc_eff": 0.5033,
+      "balance_score": 0.8877,
+      "score": 0.4949
+    },
+    {
+      "k": 1.75,
+      "n_events": 354,
+      "non_neutral_ratio": 0.4209,
+      "label_dist": {
+        "1": 0.5791,
+        "0": 0.2203,
+        "2": 0.2006
+      },
+      "f1_macro": 0.2311,
+      "roc_auc": 0.5131,
+      "roc_auc_eff": 0.5131,
+      "balance_score": 0.8846,
+      "score": 0.5028
+    },
+    {
+      "k": 2.0,
+      "n_events": 347,
+      "non_neutral_ratio": 0.4121,
+      "label_dist": {
+        "1": 0.5879,
+        "0": 0.2277,
+        "2": 0.1844
+      },
+      "f1_macro": 0.2443,
+      "roc_auc": 0.4853,
+      "roc_auc_eff": 0.5147,
+      "balance_score": 0.8747,
+      "score": 0.5056
+    }
+  ],
+  "note": "K는 Tier 2 이벤트 탐지 임계치 (Samsung CAR 기반 평가)"
+}

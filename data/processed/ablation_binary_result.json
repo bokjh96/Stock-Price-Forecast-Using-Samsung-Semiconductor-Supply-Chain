@@ -1,0 +1,12 @@
+{
+  "val_auc_noedge": 0.5014,
+  "val_f1_noedge": 0.6667,
+  "val_mcc_noedge": 0.0872,
+  "val_auc_fixed": 0.5014,
+  "val_f1_fixed": 0.6538,
+  "val_mcc_fixed": 0.0138,
+  "delta_auc": 0.0,
+  "delta_f1": -0.0129,
+  "delta_mcc": -0.0734,
+  "edge_contribution": "negative"
+}

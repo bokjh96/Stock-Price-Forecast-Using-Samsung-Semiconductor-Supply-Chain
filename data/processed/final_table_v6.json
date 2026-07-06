@@ -1,0 +1,74 @@
+{
+  "best_model": "GAT-Macro (h60)",
+  "best_script": "23_gat_with_macro_context.py",
+  "strategy": "PATH_A",
+  "best_auc": 0.6453,
+  "best_mcc": 0.2817,
+  "best_f1": 0.6047,
+  "delta_mcc": 0.075,
+  "peer_delta_auc": 0.0267,
+  "active_nodes": 12,
+  "n_events": 265,
+  "car_target": "CAR_60",
+  "macro_dim": 10,
+  "table": {
+    "Lasso": {
+      "F1": 0.1619,
+      "AUC": 0.4926,
+      "MCC": 0.0,
+      "note": "선형 하한선"
+    },
+    "XGBoost": {
+      "F1": 0.7631,
+      "AUC": 0.5869,
+      "MCC": 0.0769,
+      "note": "비선형 비교군"
+    },
+    "GAT-NoEdge (CAR_20)": {
+      "F1": 0.6667,
+      "AUC": 0.5014,
+      "MCC": 0.0872,
+      "note": "ablation, 구조재설계v2"
+    },
+    "GAT-Fixed (CAR_20)": {
+      "F1": 0.6538,
+      "AUC": 0.5014,
+      "MCC": 0.0138,
+      "note": "구조재설계v2"
+    },
+    "GAT-h60 (CAR_60)": {
+      "F1": 0.5333,
+      "AUC": 0.5947,
+      "MCC": 0.2533,
+      "note": "STEP1 H1검증"
+    },
+    "GAT-NoEdge (CAR_60)": {
+      "F1": 0.5385,
+      "AUC": 0.6053,
+      "MCC": 0.0245,
+      "note": "ablation, STEP1"
+    },
+    "GAT-NoEdge (Macro)": {
+      "F1": 0.5714,
+      "AUC": 0.6427,
+      "MCC": 0.2067,
+      "note": "ablation, STEP3"
+    },
+    "GAT-Macro (h60)": {
+      "F1": 0.6047,
+      "AUC": 0.6453,
+      "MCC": 0.2817,
+      "note": "★ PATH_A 최종모델"
+    }
+  },
+  "robustness_car20": 0.5238,
+  "robustness_car60": 0.5238,
+  "kpi": {
+    "kpi1_auc_ge_060": true,
+    "kpi2_mcc_ge_010": true,
+    "kpi3_delta_mcc_pos": true,
+    "kpi4_peer_dauc_lt003": true
+  },
+  "h1_delta_mcc_car60": 0.2288,
+  "h3_delta_mcc_macro": 0.075
+}

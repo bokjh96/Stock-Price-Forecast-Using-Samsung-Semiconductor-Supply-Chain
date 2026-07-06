@@ -1,0 +1,56 @@
+%% ============================================================
+%% CITRAS 프로젝트 전체 다이어그램
+%% VS Code에서 보기: Mermaid Preview 확장 설치 후 Ctrl+Shift+P → Mermaid Preview
+%% 온라인 뷰어: https://mermaid.live
+%% ============================================================
+
+%% ─────────────────────────────────────────────
+%% 다이어그램 1: 전체 파이프라인 흐름
+%% ─────────────────────────────────────────────
+
+flowchart TD
+    subgraph COLLECT["① 데이터 수집"]
+        A1["samsung_supply_chain_extractor.py\nDART 사업보고서 파싱\n→ 삼성전자 협력사 발굴"]
+        A2["car_module.py\npykrx · yfinance\n→ 30개 기업 주가 수집"]
+        A3["dart_financials.py\nDART API\n→ 레버리지·설비비중"]
+        A4["global_indices.pkl\nS&P500 · VIX · DRAM가격"]
+    end
+
+    subgraph FEAT["② 피처 엔지니어링"]
+        B1["node_features_filled.csv\n30기업 × 날짜\n9개 노드 피처"]
+        B2["spillover_analysis.py\nVAR(AIC최적) + GFEVD\n→ 30×30 Spillover Matrix"]
+        B3["build_edge_features.py\nMin-Max 정규화\n+ tanh 비선형 게이트\n→ edge_features_final.json"]
+        B4["rolling_tsi.py\n200일 롤링 TSI\n→ 이벤트 전후 공분산 변화"]
+    end
+
+    subgraph EVENT["③ 이벤트 연구 (CAR)"]
+        C1["car_charts.py\nOLS 시장모형\n→ 업종별 CAR 시각화"]
+        C2["car_vkospi_controlled.py\nVKOSPI 통제 OLS\n→ 순수 이벤트 효과"]
+        C3["car_results.csv\n30기업 × 3이벤트\nCAR 피벗 테이블"]
+    end
+
+    subgraph MODEL["④ GAT 학습"]
+        D1["gat_model.py\nCITRASGATModel\n3-Layer GAT\n분류헤드 + 회귀헤드"]
+        D2["retrain_real_v4.py\n이벤트별 학습 × 3\n가중 MSE + 앙상블"]
+        D3["best_gat_일본_수출규제.pt\nbest_gat_우크라이나_전쟁.pt\nbest_gat_엔캐리_급락.pt"]
+    end
+
+    subgraph OUTPUT["⑤ 결과"]
+        E1["retrain_results.csv\n앙상블 예측 vs 실측"]
+        E2["supply_chain_risk_predictions.csv\n전체 기업 Risk / Normal"]
+        E3["Attention Weight\n핵심 협력사 순위"]
+    end
+
+    COLLECT --> FEAT
+    FEAT --> EVENT
+    B1 --> MODEL
+    B3 --> MODEL
+    C3 --> MODEL
+    EVENT --> MODEL
+    MODEL --> OUTPUT
+
+    style COLLECT fill:#dbeafe,stroke:#3b82f6
+    style FEAT    fill:#dcfce7,stroke:#22c55e
+    style EVENT   fill:#fef9c3,stroke:#eab308
+    style MODEL   fill:#fce7f3,stroke:#ec4899
+    style OUTPUT  fill:#f3e8ff,stroke:#a855f7

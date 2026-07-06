@@ -1,0 +1,177 @@
+================================================================================
+  CITRAS v2 — 새로 만들어야 할 파일 목록
+  작성일: 2026-04-24
+  개발 순서: Phase 1 → Phase 2 → Phase 3
+================================================================================
+
+범례
+  [신규]   → 완전히 새로 작성
+  [리팩토링] → 기존 파일을 기반으로 구조 재작성 (기존 파일은 참조용)
+  ★        → Phase 1 필수 (없으면 모델 실행 불가)
+
+────────────────────────────────────────────────────────────────────────────────
+■ Phase 1 — 모델 재설계 + 파이프라인 수정 (Day 1~5)
+────────────────────────────────────────────────────────────────────────────────
+
+  우선순위  파일 경로                     상태        기반 파일               핵심 작업 내용
+  ────────────────────────────────────────────────────────────────────────────
+  1 ★      pipeline/feature_builder.py   [신규]      node_features_filled.csv  이벤트 D-Day 기준 t-1 스냅샷 피처 추출
+                                                                                 event_date 파라미터 받아 해당 날짜 이전
+                                                                                 마지막 행을 기업별로 추출
+                                                                                 출력: ticker별 11개 피처 DataFrame
+
+  2 ★      pipeline/label_builder.py     [신규]      car_detailed.csv          일별 AR → 5단계 강도 클래스 변환
+                                                                                 강한폭락(-2%↓) / 약한하락 / 보합 /
+                                                                                 약한상승 / 강한폭등(+2%↑)
+                                                                                 출력: 기업 × t+1~t+5 강도 라벨 행렬
+
+  3 ★      pipeline/edge_builder.py      [리팩토링]  build_edge_features.py    출력 키를 E01~E06으로 통일
+                                                                                 (기존: spillover_raw 등 → KeyError 발생)
+                                                                                 입력: spillover_matrix.csv
+                                                                                 출력: edge_features_final.json
+                                                                                        (E01_spillover_weight 등)
+
+  4 ★      model/config.py               [신규]      gat_model.py (분리)       CITRASConfig 클래스만 별도 파일로 분리
+                                                                                 NODE_FEAT_DIM=11 확정
+                                                                                 NUM_HORIZONS=5 추가
+                                                                                 INTENSITY_THRESHOLDS 딕셔너리 추가
+
+  5 ★      model/gat_model.py            [리팩토링]  기존 gat_model.py         Horizon Head × 5 추가
+           (model/ 하위로 이동)                                                  각 헤드: Linear(64→32)→ELU→Linear(32→5)
+                                                                                 기존 clf_head, reg_head 제거
+                                                                                 forward() 출력: List[Tensor] 길이 5
+
+  6 ★      model/trainer.py              [리팩토링]  retrain_real_v4.py        Train 이벤트: 일본+우크라이나
+                                                                                 Test 이벤트: 엔캐리 급락 (분리)
+                                                                                 피처: feature_builder 연동 (t-1 스냅샷)
+                                                                                 라벨: label_builder 연동 (강도 클래스)
+                                                                                 손실: CrossEntropyLoss × 5 horizon 합산
+
+  7        pipeline/__init__.py          [신규]      없음                       패키지 초기화 (빈 파일)
+  7        model/__init__.py             [신규]      없음                       패키지 초기화 (빈 파일)
+
+
+────────────────────────────────────────────────────────────────────────────────
+■ Phase 1 리팩토링 (기존 파이프라인 함수화)
+────────────────────────────────────────────────────────────────────────────────
+
+  우선순위  파일 경로                     상태        기반 파일               핵심 작업 내용
+  ────────────────────────────────────────────────────────────────────────────
+  8        pipeline/spillover.py         [리팩토링]  spillover_analysis.py     현재 스크립트 실행형 → 함수 임포트형으로
+                                                                                 compute_spillover(returns_df) → matrix
+                                                                                 Streamlit에서 직접 호출 가능하게 변환
+
+  9        pipeline/rolling_tsi.py       [리팩토링]  rolling_tsi.py            compute_rolling_tsi(returns_df, window)
+                                                                                 함수형으로 분리
+
+
+────────────────────────────────────────────────────────────────────────────────
+■ Phase 2 — Streamlit 대시보드 (Day 6~11)
+────────────────────────────────────────────────────────────────────────────────
+
+  우선순위  파일 경로                     상태        핵심 작업 내용
+  ────────────────────────────────────────────────────────────────────────────
+  10       app/main.py                   [신규]      Streamlit 진입점
+                                                      사이드바 네비게이션 (5개 페이지)
+                                                      세션 상태 초기화 (이벤트명, 날짜, 예측 결과)
+                                                      SQLite 캐시 연결 초기화
+
+  11       app/components/cache.py       [신규]      SQLite (predictions.db) read/write 헬퍼
+                                                      get_prediction(event_name, date) → dict or None
+                                                      save_prediction(event_name, date, result)
+
+  12       app/components/heatmap.py     [신규]      Plotly 강도 히트맵 생성 함수
+                                                      intensity_heatmap(pred_matrix, tickers) → Figure
+                                                      색상: 강한폭락=진빨강, 보합=흰색, 강한폭등=진파랑
+                                                      셀 클릭 시 Softmax 확률 바 차트 연동
+
+  13       app/components/graph_renderer.py [신규]   Pyvis 공급망 그래프 생성 함수
+                                                      render_graph(attention_weights, risk_matrix) → HTML
+                                                      노드 크기: 시가총액 비례
+                                                      노드 색: 최대 리스크 강도 반영
+                                                      엣지 두께: Attention Weight 반영
+
+  14       app/pages/1_event_input.py    [신규]      이벤트명 텍스트 입력 + D-Day date picker
+                                                      "예측 실행" 버튼 → 캐시 확인 → 모델 추론
+                                                      결과: 강도 히트맵 미리보기 + Top5 리스크 기업 카드
+
+  15       app/pages/2_intensity_heatmap.py [신규]   Plotly 히트맵 전체 화면
+                                                      행=30개 협력사, 열=t+1~t+5
+                                                      Tier/업종 필터 사이드바
+                                                      셀 클릭 → Softmax 확률 상세 팝업
+
+  16       app/pages/3_graph_view.py     [신규]      Pyvis 그래프 (st.components.html)
+                                                      Attention 순위표 (Plotly 가로 바 차트)
+                                                      이벤트 선택 토글 (3개 이벤트 전환)
+
+  17       app/pages/4_spillover_analysis.py [신규]  기존 spillover_heatmap.png → Plotly 인터랙티브 변환
+                                                      Rolling TSI 시계열 (이벤트 D-Day 수직선)
+                                                      이벤트 전후 60일 TSI 비교 바 차트
+
+  18       app/pages/5_export.py         [신규]      체크박스로 원하는 차트 선택
+                                                      PNG Export (300 DPI)
+                                                      CSV Export (예측 결과 테이블)
+                                                      (PDF는 시간 되면 Phase 3에서 추가)
+
+  19       app/__init__.py               [신규]      패키지 초기화 (빈 파일)
+  19       app/components/__init__.py    [신규]      패키지 초기화 (빈 파일)
+  19       app/pages/__init__.py         [신규]      패키지 초기화 (빈 파일)
+
+
+────────────────────────────────────────────────────────────────────────────────
+■ Phase 2 — 실행 스크립트
+────────────────────────────────────────────────────────────────────────────────
+
+  우선순위  파일 경로                     상태        핵심 작업 내용
+  ────────────────────────────────────────────────────────────────────────────
+  20       scripts/run_pipeline.py       [신규]      전체 파이프라인 순차 실행 스크립트
+                                                      feature_builder → label_builder →
+                                                      edge_builder → spillover → rolling_tsi
+
+  21       scripts/retrain_all.py        [신규]      전체 모델 재학습 스크립트
+                                                      Train: 일본+우크라이나
+                                                      Test: 엔캐리 / 결과 CSV 저장
+
+  22       requirements.txt              [신규]      전체 의존성 패키지 목록
+                                                      torch, torch_geometric, streamlit,
+                                                      plotly, pyvis, pandas, numpy,
+                                                      scipy, pykrx, yfinance, OpenDartReader
+
+
+────────────────────────────────────────────────────────────────────────────────
+■ Phase 3 — 고도화 (Day 12~14, 시간 되면)
+────────────────────────────────────────────────────────────────────────────────
+
+  우선순위  파일 경로                     상태        핵심 작업 내용
+  ────────────────────────────────────────────────────────────────────────────
+  23       pipeline/event_detector.py    [신규]      pykrx 일별 주가 Z-score 이상 탐지
+                                                      Z-score > 3σ 시 자동 이벤트 감지
+                                                      감지 시 run_pipeline.py 자동 트리거
+
+  24       app/pages/5_export.py         [수정]      PDF Export 추가
+                                                      (Phase 2에서 PNG/CSV만 구현 후 추가)
+
+
+================================================================================
+■ 전체 신규 파일 수 요약
+================================================================================
+
+  Phase 1  :  9개 파일  (pipeline 4개, model 3개, __init__ 2개)
+  Phase 2  :  13개 파일 (app 10개, scripts 2개, requirements.txt 1개)
+  Phase 3  :  1개 파일  (event_detector.py)
+  ─────────────────────────────────────────────────────────────
+  합계     :  23개 파일
+
+================================================================================
+■ 개발 착수 순서 (Phase 1 상세)
+================================================================================
+
+  Day 1   pipeline/feature_builder.py   t-1 스냅샷 추출 (Data Leakage 제거 최우선)
+  Day 2   pipeline/label_builder.py     강도 라벨 생성 + 5단계 임계값 검증
+  Day 2   pipeline/edge_builder.py      E01~E06 키 통일 (런타임 에러 방지)
+  Day 3   model/config.py               CITRASConfig 분리 + NUM_HORIZONS 추가
+  Day 3   model/gat_model.py            Horizon Head × 5 교체
+  Day 4   model/trainer.py              Train/Test 분리 학습 루프
+  Day 5   검증                          엔캐리 이벤트 협력사별 t+1~t+5 강도 출력 확인
+
+================================================================================

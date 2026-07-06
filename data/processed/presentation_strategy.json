@@ -1,0 +1,22 @@
+{
+  "strategy": "PATH_C",
+  "strategy_name": "하이브리드 (Path C)",
+  "summary": "일부 horizon/config에서 엣지 기여 관찰. 완전한 성공은 아니나 방향성 유의미. 탐색적 연구로 포지셔닝.",
+  "slides": [
+    "연구 배경 및 공급망 충격 정의",
+    "그래프 구조 및 이벤트 식별 방법론",
+    "Horizon 비교: h=5에서 ΔF1=+0.0868 최대",
+    "Robustness: 일부 split에서 엣지 기여 양(+) 확인",
+    "한계 및 향후 과제: 데이터 기간 확장, 엣지 설계 개선 제안"
+  ],
+  "evidence": {
+    "step1_verdict": "엣지 피처 효과 들쭉날쭉 — STEP 2, 3 시도 후 재판정",
+    "step1_mean_edge_contribution": 0.0,
+    "step2_best_horizon": 5,
+    "step2_best_auc": 0.5009,
+    "step2_best_edge_contribution": 0.0868,
+    "step3_best_f1": 0.273,
+    "step3_best_auc": 0.5038,
+    "step3_hp_improved": false
+  }
+}

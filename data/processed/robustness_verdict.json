@@ -1,0 +1,21 @@
+{
+  "n_positive_edge_contribution": 2,
+  "n_negative_edge_contribution": 1,
+  "n_total_configs": 10,
+  "mean_edge_contribution_f1": 0.0034,
+  "median_edge_contribution_f1": 0.0,
+  "verdict": "엣지 피처 효과 들쭉날쭉 — STEP 2, 3 시도 후 재판정",
+  "verdict_icon": "MIXED",
+  "edge_contributions_f1": [
+    0.0,
+    -0.0067,
+    0.0,
+    0.0611,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0573,
+    -0.0772
+  ]
+}

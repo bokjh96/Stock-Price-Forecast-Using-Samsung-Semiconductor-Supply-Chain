@@ -1,0 +1,11 @@
+{
+  "K_used": 0.5,
+  "positive_ratio": 0.6676384839650146,
+  "total_events": 343,
+  "definition": "spillover_strength_binary",
+  "formula": "|CAR_5| > K * sigma_t",
+  "label_dist": {
+    "0": 114,
+    "1": 229
+  }
+}

@@ -1,0 +1,178 @@
+{
+  "loaded_required_files": {
+    "presentation_strategy": {
+      "strategy": "PATH_C",
+      "strategy_name": "하이브리드 (Path C)",
+      "summary": "일부 horizon/config에서 엣지 기여 관찰. 완전한 성공은 아니나 방향성 유의미. 탐색적 연구로 포지셔닝.",
+      "slides": [
+        "연구 배경 및 공급망 충격 정의",
+        "그래프 구조 및 이벤트 식별 방법론",
+        "Horizon 비교: h=5에서 ΔF1=+0.0868 최대",
+        "Robustness: 일부 split에서 엣지 기여 양(+) 확인",
+        "한계 및 향후 과제: 데이터 기간 확장, 엣지 설계 개선 제안"
+      ],
+      "evidence": {
+        "step1_verdict": "엣지 피처 효과 들쭉날쭉 — STEP 2, 3 시도 후 재판정",
+        "step1_mean_edge_contribution": 0.0,
+        "step2_best_horizon": 5,
+        "step2_best_auc": 0.5009,
+        "step2_best_edge_contribution": 0.0868,
+        "step3_best_f1": 0.273,
+        "step3_best_auc": 0.5038,
+        "step3_hp_improved": false
+      }
+    },
+    "robustness_verdict": {
+      "n_positive_edge_contribution": 3,
+      "n_negative_edge_contribution": 2,
+      "n_total_configs": 10,
+      "mean_edge_contribution_f1": 0.0274,
+      "median_edge_contribution_f1": 0.0,
+      "verdict": "엣지 피처 효과 들쭉날쭉 — STEP 2, 3 시도 후 재판정",
+      "verdict_icon": "MIXED",
+      "edge_contributions_f1": [
+        0.0772,
+        0.0,
+        -0.139,
+        0.1601,
+        0.0095,
+        0.0,
+        0.2272,
+        0.0,
+        -0.0613,
+        0.0
+      ]
+    },
+    "gat_hp_sweep_result": {
+      "best_config": "config_A_conservative",
+      "best_f1": 0.273,
+      "best_auc": 0.5038,
+      "baseline_f1": 0.3234,
+      "baseline_auc": 0.5009,
+      "all_results": {
+        "config_A_conservative": {
+          "F1-macro": 0.273,
+          "Weighted-F1": 0.3612,
+          "ROC-AUC": 0.5038,
+          "active_attn_nodes": 2,
+          "config": {
+            "lr": 0.0001,
+            "dropout": 0.3,
+            "hidden": 64.0,
+            "heads": 4.0,
+            "epochs": 300.0,
+            "patience": 20.0,
+            "weight_decay": 0.0005
+          }
+        },
+        "config_B_aggressive": {
+          "F1-macro": 0.2837,
+          "Weighted-F1": 0.3452,
+          "ROC-AUC": 0.4643,
+          "active_attn_nodes": 2,
+          "config": {
+            "lr": 0.005,
+            "dropout": 0.5,
+            "hidden": 128.0,
+            "heads": 8.0,
+            "epochs": 200.0,
+            "patience": 15.0,
+            "weight_decay": 0.0001
+          }
+        },
+        "config_C_warm_restart": {
+          "F1-macro": 0.254,
+          "Weighted-F1": 0.3187,
+          "ROC-AUC": 0.4655,
+          "active_attn_nodes": 2,
+          "config": {
+            "lr": 0.001,
+            "dropout": 0.4,
+            "hidden": 96.0,
+            "heads": 1.0,
+            "epochs": 250.0,
+            "patience": 25.0,
+            "weight_decay": 0.0005,
+            "T_0": 50.0
+          }
+        }
+      },
+      "verdict": "유의미한 개선 없음 — Path B (솔직한 발견) 권장",
+      "verdict_icon": "PATH_B"
+    },
+    "horizon_sweep_result": {
+      "best_horizon": 5,
+      "all_results": {
+        "5": {
+          "gat_f1": 0.3234,
+          "gat_auc": 0.5009,
+          "noedge_f1": 0.2366,
+          "edge_contribution": 0.0868
+        },
+        "10": {
+          "gat_f1": 0.2024,
+          "gat_auc": 0.4958,
+          "noedge_f1": 0.3306,
+          "edge_contribution": -0.1282
+        },
+        "20": {
+          "gat_f1": 0.2521,
+          "gat_auc": 0.4661,
+          "noedge_f1": 0.2707,
+          "edge_contribution": -0.0186
+        }
+      },
+      "verdict": "부분 개선 — STEP 3 진행",
+      "verdict_icon": "PROCEED_STEP3"
+    }
+  },
+  "research_definition": {
+    "analysis_direction": "삼성전자 Up Day → Tier1·2 협력사 주가 반응",
+    "target": "Spillover 강도 이진 분류",
+    "K": 1.7,
+    "positive_ratio": 0.5759,
+    "independent_events": 354
+  },
+  "patch_v6_performance": {
+    "gat_fixed_mcc": 0.1279,
+    "gat_fixed_auc": 0.5885,
+    "gat_fixed_f1": 0.6861,
+    "gat_noedge_mcc": 0.07,
+    "delta_mcc": 0.0579
+  },
+  "attention": {
+    "entropy_ratio": 1.6429,
+    "fixes": [
+      "Sigmoid Attention",
+      "Entropy Reg"
+    ]
+  },
+  "horizon": {
+    "h5_delta_f1": -0.027,
+    "h60_delta_f1": 0.0705,
+    "conclusion": "공급망 충격 주가 반영 소요 시간 ≈ 60거래일"
+  },
+  "robustness": {
+    "n_positive": 13,
+    "n_total": 21,
+    "positive_delta_ratio": 0.619
+  },
+  "alternative_explanations": [
+    "SOX·KOSPI 반도체 지수 통제",
+    "Peer proxy 민감도 Δ ≈ 0",
+    "GAT vs NoEdge Ablation ΔMCC=+0.0579"
+  ],
+  "final_strategy": {
+    "path": "PATH_C+",
+    "summary": "엣지 정보가 단기에는 약하나 h=60 장기에서 유의미한 기여를 보임. Attention collapse 해소 확인. 공급망 영향력의 존재를 시차·강건성과 함께 실증."
+  },
+  "recommended_slide_order": [
+    "연구 정의 — \"방향 예측이 아닌 영향 존재 탐지\"",
+    "연구 설계 — 대체 설명 제거 3가지 (통제 변수 설계)",
+    "시차 분석 — h=5→60 전환 (공급망 반영 사이클 설명)",
+    "모델 성능 — MCC 중심 비교 (XGBoost F1 vs GAT MCC 해설)",
+    "Attention 분산 — Entropy ratio 1.64x (collapse 해소)",
+    "강건성 — 21조합 61.9% 양수 (패턴의 반복성)",
+    "한계 및 향후 과제"
+  ]
+}

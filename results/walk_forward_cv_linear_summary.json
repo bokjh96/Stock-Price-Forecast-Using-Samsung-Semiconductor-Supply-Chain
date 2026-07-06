@@ -1,0 +1,27 @@
+{
+  "model": "LogisticRegression",
+  "n_folds": 4,
+  "n_valid_folds": 4,
+  "best_C_used": 0.001,
+  "mean_val_auc": 0.5014,
+  "std_val_auc": 0.1449,
+  "ci95_auc_lo": 0.3594,
+  "ci95_auc_hi": 0.6434,
+  "mean_val_mcc": 0.0328,
+  "std_val_mcc": 0.1661,
+  "ci95_mcc_lo": -0.13,
+  "ci95_mcc_hi": 0.1956,
+  "fold_auc_list": [
+    0.5289,
+    0.5994,
+    0.2891,
+    0.5883
+  ],
+  "fold_mcc_list": [
+    0.042,
+    0.1754,
+    -0.2026,
+    0.1162
+  ],
+  "milestone_3_pass": false
+}

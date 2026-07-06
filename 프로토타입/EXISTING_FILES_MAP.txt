@@ -1,0 +1,167 @@
+================================================================================
+  CITRAS v2 — 기존 파일 정리표
+  작성일: 2026-04-24
+  목적: 현재 루트에 흩어진 파일들을 새 디렉토리 구조로 어떻게 배치할지 정리
+================================================================================
+
+범례
+  [유지]   → 새 위치로 이동, 코드 수정 없음
+  [수정]   → 새 위치로 이동 + 코드 수정 필요
+  [흡수]   → 다른 파일에 통합되어 별도 파일은 삭제
+  [폐기]   → 중복이거나 더 이상 필요 없음 (삭제 가능)
+  [보관]   → 직접 사용 안 하지만 참조용으로 legacy/ 폴더에 보관
+
+────────────────────────────────────────────────────────────────────────────────
+■ 설정 파일
+────────────────────────────────────────────────────────────────────────────────
+
+  현재 위치                  →  새 위치                     상태    비고
+  ─────────────────────────────────────────────────────────────────────────────
+  config.py                  →  config.py (루트 유지)        [유지]  기업·엣지·파라미터 정의
+  config (1).py              →  (삭제)                       [폐기]  config.py 와 중복
+
+
+────────────────────────────────────────────────────────────────────────────────
+■ 모델 파일
+────────────────────────────────────────────────────────────────────────────────
+
+  현재 위치                  →  새 위치                      상태    비고
+  ─────────────────────────────────────────────────────────────────────────────
+  gat_model.py               →  model/gat_model.py           [수정]  Horizon Head × 5 추가 필요
+                                                                      CITRASConfig 는 model/config.py 로 분리
+  gat_conv.py                →  model/gat_conv.py            [유지]  CuGraph GATConv, 수정 없음
+  retrain_real_v4.py         →  model/trainer.py             [수정]  Train/Test 이벤트 분리 재작성
+                                                                      t-1 스냅샷·강도 라벨 연동
+
+  best_gat_일본_수출규제.pt  →  model/checkpoints/           [유지]  이벤트별 학습 가중치
+  best_gat_우크라이나_전쟁.pt →  model/checkpoints/          [유지]
+  best_gat_엔캐리_급락.pt    →  model/checkpoints/           [유지]
+  best_gat_avg.pt            →  model/checkpoints/           [유지]  3이벤트 평균 모델
+  best_gat_model.pt          →  legacy/                      [보관]  구버전 (v1)
+  best_gat_v6.pt             →  legacy/                      [보관]  구버전
+  best_gcn_model.pt          →  legacy/                      [보관]  GCN 실험 버전
+  best_gcn_model_v2.pt       →  legacy/                      [보관]  GCN 실험 버전
+
+
+────────────────────────────────────────────────────────────────────────────────
+■ 파이프라인 스크립트
+────────────────────────────────────────────────────────────────────────────────
+
+  현재 위치                       →  새 위치                   상태    비고
+  ──────────────────────────────────────────────────────────────────────────────
+  build_edge_features.py          →  pipeline/edge_builder.py  [수정]  출력 키를 E01~E06으로 통일
+                                                                        (현재 spillover_raw 등 → KeyError 발생)
+  spillover_analysis.py           →  pipeline/spillover.py     [수정]  함수 단위로 리팩토링
+                                                                        (현재 스크립트 실행형 → 함수 임포트형)
+  rolling_tsi.py                  →  pipeline/rolling_tsi.py   [수정]  함수화 + 이벤트 마킹 분리
+  car_vkospi_controlled.py        →  pipeline/car_vkospi.py    [유지]  VKOSPI 통제 CAR (선택 기능)
+  dart_financials.py              →  pipeline/dart_financials.py [유지] DART 재무 수집
+  samsung_supply_chain_extractor.py → pipeline/dart_extractor.py [유지] 협력사 발굴 파이프라인
+  merged_supply_chain_data.py     →  scripts/merge_data.py     [유지]  일회성 병합 스크립트
+  car_module (1).py               →  pipeline/car_module.py    [유지]  주가 수집 + CAR 계산
+
+
+────────────────────────────────────────────────────────────────────────────────
+■ 데이터 파일 → data/raw/ 로 이동
+────────────────────────────────────────────────────────────────────────────────
+
+  현재 위치                       →  새 위치                   상태    비고
+  ──────────────────────────────────────────────────────────────────────────────
+  node_features_filled.csv        →  data/raw/                 [유지]  GAT 노드 피처 (핵심)
+  edge_features_final.json        →  data/raw/                 [유지]  GAT 엣지 피처 E01~E06 (핵심)
+  car_detailed.csv                →  data/raw/                 [유지]  ★ 일별 AR 데이터 (v2 핵심 소스)
+  car_results.csv                 →  data/raw/                 [유지]  기업×이벤트 CAR 피벗
+  spillover_matrix.csv            →  data/raw/                 [유지]  30×30 GFEVD 전이행렬
+  rolling_tsi.csv                 →  data/raw/                 [유지]  200일 롤링 TSI 시계열
+  global_indices.pkl              →  data/raw/                 [유지]  S&P500·VIX 등 글로벌 지수
+  global_indices_kst.csv          →  data/raw/                 [유지]  KST 변환 글로벌 지수
+  global_indices_all.csv          →  data/raw/                 [유지]
+  global_features.csv             →  data/raw/                 [유지]
+  adf_results.csv                 →  data/raw/                 [유지]  ADF 정상성 검정 결과
+  supply_chain_companies.xlsx     →  data/raw/                 [유지]  기업 메타데이터
+  supply_chain_edges.csv          →  data/raw/                 [유지]  엣지 목록
+  all_prices.csv                  →  data/raw/                 [유지]  전체 주가
+  vkospi.csv                      →  data/raw/                 [유지]  VKOSPI 시계열
+  dram_price.csv                  →  data/raw/                 [유지]  DRAM 가격 시계열
+  merged_supply_chain_data.csv    →  data/raw/                 [유지]  병합 공급망 데이터
+
+  car_detailed_results.csv        →  data/raw/                 [유지]
+  car_detailed_vkospi.csv         →  data/raw/                 [유지]  VKOSPI 통제 후 AR 상세
+  car_model_stats.csv             →  data/raw/                 [유지]  CAR 모델 통계
+  retrain_results.csv             →  data/raw/                 [유지]  v4 앙상블 예측 결과
+  supply_chain_risk_predictions.csv → data/raw/               [유지]  전체 기업 리스크 예측
+
+  car_detailed (1).csv            →  (삭제)                    [폐기]  car_detailed.csv 와 중복
+  rolling_tsi (1).csv             →  (삭제)                    [폐기]  rolling_tsi.csv 와 중복
+  spillover_matrix (1).csv        →  (삭제)                    [폐기]  spillover_matrix.csv 와 중복
+  supply_chain_edges (1).csv      →  (삭제)                    [폐기]  supply_chain_edges.csv 와 중복
+  edge_features_final (1).json    →  (삭제)                    [폐기]  edge_features_final.json 과 중복
+  edge_partial.json               →  legacy/                   [보관]  엣지 피처 중간 산출물
+
+  drive-download-20260424T055031Z-3-001.zip → legacy/          [보관]  원본 다운로드 아카이브
+
+
+────────────────────────────────────────────────────────────────────────────────
+■ 시각화 결과물 → data/outputs/ 로 이동
+────────────────────────────────────────────────────────────────────────────────
+
+  현재 위치                        →  새 위치                  상태    비고
+  ──────────────────────────────────────────────────────────────────────────────
+  spillover_heatmap.png            →  data/outputs/            [유지]  Spillover 히트맵
+  spillover_samsung_detail.png     →  data/outputs/            [유지]  삼성전자 전이 바 차트
+  rolling_tsi_timeseries.png       →  data/outputs/            [유지]  TSI 시계열 차트
+  rolling_tsi_events_zoom.png      →  data/outputs/            [유지]  이벤트 전후 확대
+  rolling_tsi_event_comparison.png →  data/outputs/            [유지]  이벤트 전후 비교 바 차트
+  car_charts_grouped.png           →  data/outputs/            [유지]  업종별 CAR 비교
+
+
+────────────────────────────────────────────────────────────────────────────────
+■ 문서·다이어그램 → docs/ 로 이동
+────────────────────────────────────────────────────────────────────────────────
+
+  현재 위치                        →  새 위치                  상태    비고
+  ──────────────────────────────────────────────────────────────────────────────
+  README.md                        →  README.md (루트 유지)    [유지]  v2 기준 업데이트 완료
+  citras_diagram.mmd               →  docs/                    [유지]  v1 파이프라인 흐름 (참조용)
+  citras_graph.mmd                 →  docs/                    [유지]  공급망 그래프 구조
+  citras_events.mmd                →  docs/                    [유지]  이벤트 연구 흐름
+  citras_model.mmd                 →  docs/                    [유지]  v1 모델 구조 (참조용)
+  citras_model_v2.mmd              →  docs/                    [유지]  ★ v2 모델 구조 (현행)
+  citras_pipeline_v2.mmd           →  docs/                    [유지]  ★ v2 파이프라인 (현행)
+  citras_app.mmd                   →  docs/                    [유지]  ★ 대시보드 구조
+  citras_milestone.mmd             →  docs/                    [유지]  ★ 2주 마일스톤
+
+
+────────────────────────────────────────────────────────────────────────────────
+■ 기타 스크립트 — 참조용으로 legacy/ 보관
+────────────────────────────────────────────────────────────────────────────────
+
+  현재 위치                        상태    비고
+  ──────────────────────────────────────────────────────────────────────────────
+  car_charts.py                   [보관]  앱 내 시각화로 대체됨 (car_charts_grouped.png 생성 출처)
+
+
+================================================================================
+■ 최종 폐기 목록 (삭제해도 안전한 파일)
+================================================================================
+
+  - config (1).py
+  - car_detailed (1).csv
+  - rolling_tsi (1).csv
+  - spillover_matrix (1).csv
+  - supply_chain_edges (1).csv
+  - edge_features_final (1).json
+
+================================================================================
+■ 최종 legacy/ 보관 목록 (삭제하면 안 됨, 참조용)
+================================================================================
+
+  - best_gat_model.pt
+  - best_gat_v6.pt
+  - best_gcn_model.pt
+  - best_gcn_model_v2.pt
+  - edge_partial.json
+  - car_charts.py
+  - drive-download-20260424T055031Z-3-001.zip
+
+================================================================================

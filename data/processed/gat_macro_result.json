@@ -1,0 +1,56 @@
+{
+  "best_hp": {
+    "hidden_dim": 32,
+    "num_heads": 2,
+    "dropout": 0.3,
+    "entropy_reg_weight": 0.0,
+    "lr": 0.001,
+    "attn_temp": 0.5
+  },
+  "val_mcc": 0.0,
+  "val_auc": 0.5797,
+  "val_f1": 0.439,
+  "active_nodes": 12,
+  "horizon": "CAR_60",
+  "macro_dim": 8,
+  "macro_cols": [
+    "gsm",
+    "spi",
+    "dram",
+    "nand",
+    "usd_krw",
+    "vix",
+    "copper",
+    "short_ban"
+  ],
+  "n_events": 246,
+  "n_train": 145,
+  "n_val": 32,
+  "n_test": 69,
+  "ablation": {
+    "val_mcc_macro": 0.0,
+    "val_auc_macro": 0.5797,
+    "val_mcc_noedge": 0.0,
+    "val_auc_noedge": 0.5556,
+    "delta_mcc": 0.0,
+    "delta_auc": 0.0241,
+    "edge_contribution": "negative",
+    "horizon": "CAR_60",
+    "macro_dim": 8
+  },
+  "peer_delta_auc": 0.1522,
+  "peer_proxy_ok": false,
+  "verdict": "PATH_B (신호 정보량 한계 실증)",
+  "test_auc": 0.483,
+  "test_mcc": 0.0,
+  "test_f1": 0.7679,
+  "test_n": 69,
+  "test_auc_ci": [
+    0.41411471791559,
+    0.5621309144072302
+  ],
+  "test_mcc_ci": [
+    0.0,
+    0.0
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "wf_cv_folds": [
+    {
+      "fold": "Fold1_2024H2",
+      "n_train": 82,
+      "n_val": 18,
+      "train_pos_ratio": 0.2195,
+      "val_pos_ratio": 0.5,
+      "auc": 0.6667,
+      "mcc": 0.3536,
+      "f1": 0.72,
+      "inversion_applied": true,
+      "status": "PASS"
+    },
+    {
+      "fold": "Fold2_2025",
+      "n_train": 118,
+      "n_val": 60,
+      "train_pos_ratio": 0.3305,
+      "val_pos_ratio": 0.6167,
+      "auc": 0.6586,
+      "mcc": 0.2945,
+      "f1": 0.7711,
+      "inversion_applied": true,
+      "status": "PASS"
+    }
+  ],
+  "wf_cv_mean_auc": 0.6626,
+  "bootstrap": {
+    "n_bootstrap": 2000,
+    "obs_auc": 0.6586,
+    "boot_mean": 0.6553,
+    "boot_se": 0.0857,
+    "ci95_lo": 0.4788,
+    "ci95_hi": 0.8242,
+    "ci_lower_above_half": false,
+    "prob_auc_above_half": 0.958,
+    "prob_auc_above_055": 0.8885
+  },
+  "permutation": {
+    "n_permutations": 2000,
+    "obs_auc": 0.6586,
+    "null_mean": 0.4999,
+    "null_std": 0.0762,
+    "p_value": 0.018,
+    "significance": "p < 0.05 (유의, 5% 수준)"
+  },
+  "hanley_mcneil": {
+    "auc": 0.6586,
+    "n_pos": 37,
+    "n_neg": 23,
+    "se": 0.0719,
+    "ci95_lo": 0.5178,
+    "ci95_hi": 0.7995,
+    "z_score": 2.207,
+    "p_one_tailed": 0.0136,
+    "p_two_tailed": 0.0273,
+    "ci_lower_above_half": true
+  },
+  "criteria_pass": {
+    "WF_CV_all_folds_above_0.5": true,
+    "Bootstrap_CI_lower_above_0.5": false,
+    "Permutation_p_lt_0.05": true
+  },
+  "n_criteria_pass": 2,
+  "verdict": "MODERATE — 두 기준 충족. 제한적 일반화 가능성. 샘플 확보 후 재검증 권장."
+}

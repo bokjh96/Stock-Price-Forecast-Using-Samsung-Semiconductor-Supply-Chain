@@ -1,0 +1,79 @@
+%% ============================================================
+%% CITRAS v2 — 전체 파이프라인 흐름
+%% v1 대비 변경: t-1 스냅샷, 강도 라벨, Train/Test 분리
+%% ============================================================
+
+flowchart TD
+
+    subgraph RAW["원본 데이터"]
+        R1["node_features_filled.csv\n30기업 × 날짜별 11개 피처"]
+        R2["car_detailed.csv\n★ 일별 AR (-5~+5일)\n기업×이벤트×날짜"]
+        R3["edge_features_final.json\nE01~E06 엣지 피처"]
+        R4["spillover_matrix.csv\n30×30 GFEVD 전이행렬"]
+        R5["rolling_tsi.csv\n200일 롤링 TSI"]
+    end
+
+    subgraph PIPELINE["파이프라인 (수정된 부분 ★)"]
+
+        subgraph FIX1["★ 수정 1: Data Leakage 제거"]
+            P1["feature_builder.py\n각 이벤트별 D-Day t-1 기준\n스냅샷 피처 추출\n\n이전: latest() → 미래 데이터 누출\n수정: event_date - 1일 기준"]
+        end
+
+        subgraph FIX2["★ 수정 2: 라벨 재정의"]
+            P2["label_builder.py\ncar_detailed.csv 일별 AR\n→ 5단계 강도 클래스로 변환\n\nt+1, t+2, t+3, t+4, t+5\n각각 독립 라벨"]
+            P2A["강도 기준\n▼▼▼ 강한폭락: AR < -2.0%\n▼   약한하락: -2.0% ~ -0.5%\n─   보합:     -0.5% ~ +0.5%\n▲   약한상승: +0.5% ~ +2.0%\n▲▲▲ 강한폭등: AR > +2.0%"]
+            P2 --> P2A
+        end
+
+        subgraph FIX3["★ 수정 3: 엣지 키 통일"]
+            P3["edge_builder.py\nbuild_edge_features.py 흡수\n출력 키를 E01~E06으로 통일\n\n이전: spillover_raw 등 → KeyError\n수정: E01_spillover_weight 등"]
+        end
+
+        subgraph KEEP["기존 유지"]
+            P4["spillover.py\nVAR + GFEVD\n→ spillover_matrix.csv"]
+            P5["rolling_tsi.py\n200일 롤링 TSI"]
+        end
+
+    end
+
+    subgraph SPLIT["★ 수정 4: Train/Test 분리"]
+        S1["Train 이벤트\n일본 수출규제 2019\n우크라이나 전쟁 2022"]
+        S2["Test 이벤트\n엔캐리 급락 2024\n(Out-of-Sample 검증)"]
+    end
+
+    subgraph MODEL["CITRAS GAT v2"]
+        M1["GAT Backbone\n3-Layer (heads=4/4/1)\n노드 임베딩 30×64"]
+        M2["Horizon Head × 5\nt+1, t+2, t+3, t+4, t+5\n각각 Linear→Softmax(5)"]
+        M3["출력\n30기업 × 5일 × 5강도\n→ 강도 히트맵"]
+    end
+
+    subgraph APP["Streamlit Dashboard"]
+        A1["Page 1\n이벤트 입력 + 예측 실행"]
+        A2["Page 2\n기업×일별 강도 히트맵"]
+        A3["Page 3\n공급망 그래프 + Attention"]
+        A4["Page 4\nSpillover·TSI 분석"]
+        A5["Page 5\n논문용 Export"]
+    end
+
+    RAW --> PIPELINE
+    R1 --> P1
+    R2 --> P2
+    R3 --> P3
+    R4 --> P4
+    R5 --> P5
+
+    P1 --> SPLIT
+    P2 --> SPLIT
+    P3 --> SPLIT
+    SPLIT --> MODEL
+    M1 --> M2 --> M3
+    MODEL --> APP
+
+    style RAW      fill:#f1f5f9,stroke:#94a3b8
+    style FIX1     fill:#fef9c3,stroke:#eab308
+    style FIX2     fill:#fef9c3,stroke:#eab308
+    style FIX3     fill:#fef9c3,stroke:#eab308
+    style KEEP     fill:#f0fdf4,stroke:#86efac
+    style SPLIT    fill:#fce7f3,stroke:#ec4899
+    style MODEL    fill:#dbeafe,stroke:#3b82f6
+    style APP      fill:#f3e8ff,stroke:#a855f7

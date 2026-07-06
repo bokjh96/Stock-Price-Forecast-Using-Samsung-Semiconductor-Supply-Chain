@@ -1,0 +1,16 @@
+{
+  "xgb_baseline": {
+    "f1_binary": 0.605,
+    "auc": 0.4824
+  },
+  "xgb_with_embedding": {
+    "f1_binary": 0.7631,
+    "auc": 0.5869
+  },
+  "embedding_contribution": {
+    "auc_improvement": 0.1045,
+    "f1_improvement": 0.1581,
+    "shap_top20_embedding_count": 3
+  },
+  "verdict": "⚠️ 부분 성공 — Path C+ 권장"
+}

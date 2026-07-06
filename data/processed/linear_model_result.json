@@ -1,0 +1,71 @@
+{
+  "model": "LogisticRegression",
+  "best_params": {
+    "C": "0.001",
+    "penalty": "l1",
+    "solver": "liblinear"
+  },
+  "best_C": 0.001,
+  "best_penalty": "l1",
+  "best_threshold": 0.5,
+  "n_train": 290,
+  "n_val": 64,
+  "n_test": 138,
+  "val_auc": 0.5,
+  "val_mcc": 0.0,
+  "val_f1": 0.4198,
+  "test_auc": 0.5,
+  "test_mcc": 0.0,
+  "test_f1": 0.7042,
+  "milestone_1_pass": false,
+  "milestone_2_pass": false,
+  "feature_importance": {
+    "anchor_ret": 0.0,
+    "anchor_vol": 0.0,
+    "anchor_vol_std": 0.0,
+    "graph_direct_ret_wmean": 0.0,
+    "graph_direct_vol_mean": 0.0,
+    "graph_direct_sdi_mean": 0.0,
+    "graph_2hop_ret_mean": 0.0,
+    "mac_gsm": 0.0,
+    "mac_spi": 0.0,
+    "mac_cloud_big4_ret": 0.0,
+    "mac_k_hbm_ret": 0.0,
+    "mac_spread_ai_polarization": 0.0,
+    "mac_spread_nvda_disconnect": 0.0,
+    "mac_dram": 0.0,
+    "mac_nand": 0.0
+  },
+  "graph_feature_ranks": {
+    "graph_direct_ret_wmean": 4,
+    "graph_direct_vol_mean": 5,
+    "graph_direct_sdi_mean": 6,
+    "graph_2hop_ret_mean": 7
+  },
+  "test_yearly_breakdown": {
+    "2024H1": {
+      "n": 36,
+      "positive_ratio": 0.3889,
+      "auc": 0.5,
+      "mcc": 0.0,
+      "f1": 0.56,
+      "pred_pos": 36
+    },
+    "2024H2": {
+      "n": 32,
+      "positive_ratio": 0.5625,
+      "auc": 0.5,
+      "mcc": 0.0,
+      "f1": 0.72,
+      "pred_pos": 32
+    },
+    "2025": {
+      "n": 70,
+      "positive_ratio": 0.6143,
+      "auc": 0.5,
+      "mcc": 0.0,
+      "f1": 0.7611,
+      "pred_pos": 70
+    }
+  }
+}
